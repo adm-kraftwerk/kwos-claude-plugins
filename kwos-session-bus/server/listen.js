@@ -22,6 +22,7 @@ import { isMainModule } from "./is-main.js";
 import { log } from "./log.js";
 import * as relay from "./relay-client.js";
 import { runSseReceiver } from "./sse-receiver.js";
+import { parentGone } from "./parent-watch.js";
 
 // Bild-Upload (WI 10460008, Phase 2): relay/lib.js serialize() liefert jetzt attachment_id mit
 // (null, wenn kein Bild). Der Hinweis hier macht die Nachricht sichtbar -- der Abruf selbst
@@ -371,8 +372,20 @@ export async function startRelayListener({ writeLine } = {}) {
   // the marker first -- it would be told "nothing changed" while its own stream still sits on the
   // old id. So: let the shared answer move, and compare against what THIS path last bound.
   let boundId = config.sessionId;
+  // WEM DIESER MONITOR DIENT (2026-11-30): the process that started us. A monitor has no stdin
+  // anchor (Claude Code hands it /dev/null), so nothing else would ever tell it that its session
+  // ended -- and an orphan keeps the session's SSE stream open, whose 25-s ping the relay reads as
+  // proof of life. Measured on the fleet that day: 306 session rows with a fresh heartbeat and no
+  // tool call for over a day, thirteen of them on one laptop. The check rides the timer below, so
+  // it costs no extra wakeup.
+  const parentPid = process.ppid;
   const watch = setInterval(async () => {
     if (stopping) return;
+    if (parentGone(parentPid)) {
+      log.info("Die Sitzung ist beendet -- der Monitor zieht sich zurueck.");
+      stop();
+      return;
+    }
     try {
       await refreshSessionId();
     } catch (err) {
