@@ -18244,7 +18244,7 @@ var TOOLS = [
   // Microsoft app answers with the action `admin`, which is an honest answer, not a missing tool.
   ...SOURCES_TOOLS
 ];
-var SERVER_INFO = { name: "kwos-session-bus", version: "0.9.17" };
+var SERVER_INFO = { name: "kwos-session-bus", version: "0.9.18" };
 var server = new Server(SERVER_INFO, { capabilities: { tools: {} } });
 var REMOTE_ONLY_TOOLS = /* @__PURE__ */ new Set(["ask_remote"]);
 function remoteActive(env = process.env) {

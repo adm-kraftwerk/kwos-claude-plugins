@@ -450,7 +450,7 @@ export const TOOLS = [
 // and again at 0.9.2 through every bump up to 0.9.11 (found 2026-11-10 with the bot_memory bump).
 // Exported so a test can hold it against package.json: the handshake version is the ONLY place a
 // client reads which artifact it loaded, and it has been left behind at every bump so far.
-export const SERVER_INFO = { name: "kwos-session-bus", version: "0.9.17" };
+export const SERVER_INFO = { name: "kwos-session-bus", version: "0.9.18" };
 const server = new Server(SERVER_INFO, { capabilities: { tools: {} } });
 
 /**
