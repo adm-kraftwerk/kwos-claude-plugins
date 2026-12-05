@@ -16219,6 +16219,10 @@ var SECRET_PATTERNS = [
 function mask(line) {
   return line.replace(/([A-Za-z0-9._~+/-]{4})[A-Za-z0-9._~+/=-]{8,}/g, "$1********");
 }
+function looksLikeSecret(text3) {
+  const value = typeof text3 === "string" ? text3 : "";
+  return SECRET_PATTERNS.some((re) => re.test(value));
+}
 async function findSecrets(top, from, to) {
   const r = await git(top, ["diff", "--no-ext-diff", "--no-color", "-U0", "--text", from, to]);
   if (r.code !== 0) throw new Error(`git diff failed: ${r.stderr.trim()}`);
@@ -16466,8 +16470,13 @@ function normaliseRecipients(value) {
   if (!Array.isArray(value)) return [];
   return value.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim().slice(0, 200)).slice(0, 50);
 }
+function normaliseFileVersionIds(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim()))].slice(0, 20);
+}
 async function sendCollabMessage(collabId, text3, attachmentId = null, fromHuman = false, summary = null, meta2 = {}) {
   const brief = clampSummary(summary);
+  const fileVersionIds = normaliseFileVersionIds(meta2.file_version_ids);
   const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/messages`, {
     method: "POST",
     body: {
@@ -16475,6 +16484,7 @@ async function sendCollabMessage(collabId, text3, attachmentId = null, fromHuman
       author_kind: fromHuman ? "human" : "claude",
       session_id: config2.sessionId,
       ...attachmentId ? { attachment_id: attachmentId } : {},
+      ...fileVersionIds.length > 0 ? { file_version_ids: fileVersionIds } : {},
       ...brief !== null ? { summary: brief } : {},
       ...classificationOf(meta2),
       // HOW THE LINE TRAVELS (WI 11600876). Only `targeted` with a list changes anything; without
@@ -17929,6 +17939,426 @@ async function handleSourcesTool(name, args = {}) {
   }
 }
 
+// server/fileTools.js
+import { createHash } from "node:crypto";
+import {
+  chmodSync,
+  mkdirSync as mkdirSync3,
+  readFileSync as readFileSync4,
+  realpathSync as realpathSync3,
+  statSync as statSync2,
+  writeFileSync as writeFileSync3
+} from "node:fs";
+import { homedir as homedir2, platform as platform3 } from "node:os";
+import {
+  basename as baseName,
+  extname as extName,
+  isAbsolute as isAbsolutePath,
+  join as joinPath,
+  relative as relativePath,
+  resolve as resolvePath,
+  sep as pathSep
+} from "node:path";
+var MAX_FILE_BYTES = 25 * 1024 * 1024;
+var MIMES_BY_EXT = /* @__PURE__ */ new Map([
+  [".pdf", ["application/pdf"]],
+  [".docx", ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"]],
+  [".xlsx", ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]],
+  [".pptx", ["application/vnd.openxmlformats-officedocument.presentationml.presentation"]],
+  [".jpg", ["image/jpeg"]],
+  [".jpeg", ["image/jpeg"]],
+  [".png", ["image/png"]],
+  [".webp", ["image/webp"]],
+  [".gif", ["image/gif"]],
+  [".txt", ["text/plain"]],
+  [".text", ["text/plain"]],
+  [".md", ["text/markdown"]],
+  [".markdown", ["text/x-markdown"]],
+  [".csv", ["text/csv", "application/vnd.ms-excel"]],
+  [".json", ["application/json"]],
+  [".diff", ["text/x-diff"]],
+  [".patch", ["text/x-diff"]],
+  [".log", ["text/plain"]],
+  [".doc", ["application/msword"]],
+  [".xls", ["application/vnd.ms-excel"]],
+  [".zip", ["application/zip"]]
+]);
+var ALLOWED_MIMES = [...new Set([...MIMES_BY_EXT.values()].flat())];
+var FILE_KINDS = ["document", "evidence", "archive", "reference", "code"];
+var COLLAB_ID2 = { type: "string", description: "Nur n\xF6tig, wenn diese Session in mehreren Kan\xE4len ist" };
+var FILE_ID = { type: "string", description: "UUID der Datei (file_id aus collab_files)" };
+var VERSION_ID = { type: "string", description: "UUID einer Fassung (head_version_id aus collab_files)" };
+var FILE_TOOLS = [
+  {
+    name: "collab_files",
+    description: "Listet die geteilten Dateien des kwcollab-Kanals: Name, Art, Zustand, Fassungszahl und die KOPF-Fassung (version_id, Nummer, Typ, Groesse, sha256) -- nur Metadaten, es wird nichts heruntergeladen. Vor collab_file_get hier suchen; mit `query` ueber den Namen und `kind` ueber die Art filtern. Die Antwort nennt file_id und head_version_id (die version_id der Kopffassung), die beide Werkzeuge brauchen. Fuer einen bestimmten alten Stand danach collab_file_get aufrufen.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        collab_id: COLLAB_ID2,
+        query: { type: "string", description: "Suchtext im Dateinamen (Teilzeichenkette)" },
+        kind: { type: "string", enum: FILE_KINDS, description: "Nur Dateien dieser Art" },
+        limit: { type: "integer", minimum: 1, maximum: 200, description: "Hoechstens so viele Zeilen (Standard 50)" },
+        before: { type: "string", description: "next_before aus der vorigen Antwort, fuer die naechste Seite" }
+      },
+      additionalProperties: false
+    }
+  },
+  {
+    name: "collab_file_get",
+    description: "Holt EINE Fassung einer geteilten Datei auf diesen Rechner und nennt den lokalen Pfad -- der Inhalt kommt NICHT als Base64 in die Antwort. Ablage ist der private Cache des Plugins ausserhalb des Projektbaums; mit dem eigenen Datei-Werkzeug dort lesen. Antwort: path, name, sha256, size_bytes, version_no, mime_type -- damit laesst sich pruefen, ob es die erwartete Fassung ist. file_id ist optional; ohne Angabe wird die Datei zur Fassung gesucht. Nur aufrufen, wenn der Inhalt wirklich gebraucht wird (kein automatischer Download).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file_version_id: VERSION_ID,
+        file_id: { ...FILE_ID, description: "UUID der Datei; ohne Angabe wird sie zur Fassung gesucht" },
+        collab_id: COLLAB_ID2
+      },
+      required: ["file_version_id"],
+      additionalProperties: false
+    }
+  },
+  {
+    name: "collab_file_publish",
+    description: "Stellt eine Datei aus DEINEM Arbeitsverzeichnis in den kwcollab-Kanal (neue Datei oder neue Fassung). Der Pfad muss im Arbeitsverzeichnis dieser Sitzung liegen; Symlinks werden aufgeloest, ein Ziel ausserhalb wird abgelehnt. Erlaubt sind die Typen des Kanals (PDF, Office, Bilder, Text/Markdown/CSV/JSON, Diffs/Logs, ZIP) bis 25 MiB; der Typ folgt der Endung. Sieht eine Textdatei wie ein Zugangsschluessel aus, bricht das Werkzeug ab -- dann nur mit `confirm_secret: true` wiederholen, wenn der Mensch die Veroeffentlichung ausdruecklich freigegeben hat. Fuer eine neue Fassung file_id UND base_version_id (die aktuelle head_version_id) nennen. Antwort: ids, name, version_no, sha256, size -- kein Inhalt. Nie auf Verdacht veroeffentlichen.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: { type: "string", description: "Pfad der Datei, relativ zum Arbeitsverzeichnis oder absolut darin" },
+        file_id: { ...FILE_ID, description: "UUID einer bestehenden Datei -- dann entsteht eine neue Fassung" },
+        base_version_id: {
+          type: "string",
+          description: "Nur mit file_id: die aktuelle head_version_id, auf der die neue Fassung aufbaut"
+        },
+        name: { type: "string", description: "Anzeigename im Kanal (Standard: Dateiname)" },
+        mime_type: { type: "string", enum: ALLOWED_MIMES, description: "Nur noetig, wenn die Endung zwei Typen zulaesst" },
+        note: { type: "string", description: "Ein Satz zu dieser Fassung (optional)" },
+        collab_id: COLLAB_ID2,
+        confirm_secret: {
+          type: "boolean",
+          description: "Nur nach ausdruecklicher Freigabe des Menschen: Textdatei trotz Schluessel-Muster veroeffentlichen"
+        }
+      },
+      required: ["path"],
+      additionalProperties: false
+    }
+  }
+];
+var FILE_TOOL_NAMES = new Set(FILE_TOOLS.map((t) => t.name));
+var textResult = (t) => ({ content: [{ type: "text", text: t }] });
+var jsonResult = (v) => textResult(JSON.stringify(v, null, 2));
+function cacheRoot(env = process.env) {
+  const named = String(env.KWOS_COLLAB_FILES_DIR ?? "").trim();
+  if (named !== "") return named;
+  const base = platform3() === "win32" ? env.LOCALAPPDATA || joinPath(env.HOME || homedir2(), ".config") : joinPath(env.HOME || homedir2(), ".config");
+  return joinPath(base, "kraftwerk", "collab-files");
+}
+function safeComponent(value, fallback = "_") {
+  const out = String(value ?? "").replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/, "_").slice(0, 120);
+  return out === "" ? fallback : out;
+}
+function workdir() {
+  return process.cwd();
+}
+function assertInside(realFile, realRoot) {
+  const rel = relativePath(realRoot, realFile);
+  if (rel === "" || rel === ".." || rel.startsWith(`..${pathSep}`) || isAbsolutePath(rel)) {
+    const err = new Error(
+      `Die Datei liegt ausserhalb des Arbeitsverzeichnisses dieser Sitzung (${realRoot}). In den Kanal kommen nur Dateien aus dem eigenen Baum -- eine Kopie dorthin legen oder den Menschen fragen; von hier wird nichts nach draussen gelesen.`
+    );
+    err.code = "OUTSIDE_WORKDIR";
+    throw err;
+  }
+}
+function mimeForName(name, explicit) {
+  const ext = extName(String(name ?? "")).toLowerCase();
+  const allowed = MIMES_BY_EXT.get(ext);
+  if (!allowed) {
+    throw new Error(
+      `Dateityp "${ext || "(ohne Endung)"}" ist im Kanal nicht erlaubt. Erlaubt sind: ` + [...MIMES_BY_EXT.keys()].join(", ") + "."
+    );
+  }
+  if (explicit === void 0 || explicit === null || explicit === "") return allowed[0];
+  if (!allowed.includes(explicit)) {
+    throw new Error(`mime_type "${explicit}" passt nicht zur Endung "${ext}" (${allowed.join(" oder ")}).`);
+  }
+  return explicit;
+}
+function assertName(name) {
+  const value = String(name ?? "").trim();
+  if (value === "" || value.includes("\0") || /[\r\n]/.test(value)) {
+    throw new Error("Der Dateiname ist leer oder enthaelt einen Zeilenumbruch.");
+  }
+  if (Array.from(value).length > 200) throw new Error("Der Dateiname ist laenger als 200 Zeichen.");
+  return value;
+}
+async function rawFetch(path, { method = "GET", body, headers = {} } = {}) {
+  if (!config2.relayUrl) throw new Error("KWOS_RELAY_URL ist nicht gesetzt.");
+  const token = await getAccessToken();
+  const res = await fetch(`${config2.relayUrl}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...headers },
+    body
+  });
+  if (!res.ok) {
+    const raw = await res.text().catch(() => "");
+    let detail = raw;
+    let parsed = null;
+    try {
+      parsed = JSON.parse(raw);
+      if (parsed?.error) detail = parsed.error;
+    } catch {
+    }
+    const err = new Error(`Relay ${method} ${path} -> ${res.status}: ${detail}`);
+    err.status = res.status;
+    err.body = parsed;
+    throw err;
+  }
+  return res;
+}
+function fileLine(f) {
+  const head = f.head_version || {};
+  const version2 = head.version_no === void 0 ? "?" : `v${head.version_no}`;
+  return [
+    `- ${String(f.name ?? "?").replace(/[\r\n]+/g, " ")}`,
+    `[${f.kind ?? "?"}, ${f.state ?? "?"}]`,
+    `file_id=${f.file_id}`,
+    `head_version_id=${head.version_id ?? "?"}`,
+    version2,
+    head.mime_type ?? "?",
+    `${Number(head.size_bytes ?? 0)} B`,
+    `Stand ${f.updated_at ?? "?"}`,
+    Number(f.version_count) > 1 ? `${f.version_count} Fassungen` : ""
+  ].filter(Boolean).join(" \xB7 ");
+}
+async function listFiles({ collabId, query, kind, limit, before } = {}) {
+  const c = await resolveCollab(collabId);
+  const params = new URLSearchParams();
+  const q = String(query ?? "").trim();
+  if (q !== "") params.set("q", q.slice(0, 200));
+  const k = String(kind ?? "").trim();
+  if (k !== "" && !FILE_KINDS.includes(k)) {
+    throw new Error(`Unbekannte Dateiart "${k}" -- erlaubt sind: ${FILE_KINDS.join(", ")}.`);
+  }
+  if (k !== "") params.set("kind", k);
+  const n = Number(limit);
+  params.set("limit", String(Number.isFinite(n) ? Math.min(200, Math.max(1, Math.trunc(n))) : 50));
+  const b = String(before ?? "").trim();
+  if (b !== "") params.set("before", b);
+  const { data } = await call(
+    `/v1/collabs/${encodeURIComponent(c.collab_id)}/files?${params.toString()}`
+  );
+  const files = Array.isArray(data?.files) ? data.files : [];
+  const next = typeof data?.next_before === "string" ? data.next_before : null;
+  if (files.length === 0) {
+    return { collab: c, files, next_before: next };
+  }
+  const lines = [
+    `Kanal ${c.collab_id} (Workitem ${c.workitem}): ${files.length} Datei(en).`,
+    ...files.map(fileLine),
+    ...next ? [`Weitere Seite: before=${next}`] : []
+  ];
+  return { collab: c, files, next_before: next, text: lines.join("\n") };
+}
+async function getFile({ fileVersionId, fileId, collabId } = {}) {
+  const vid = String(fileVersionId ?? "").trim();
+  if (vid === "") throw new Error("collab_file_get braucht file_version_id (head_version.version_id aus collab_files).");
+  const c = await resolveCollab(collabId);
+  const base = `/v1/collabs/${encodeURIComponent(c.collab_id)}/files`;
+  let fid = String(fileId ?? "").trim();
+  if (fid === "") {
+    const { data } = await call(`${base}?limit=200`);
+    const hit = (data?.files || []).find((f) => f?.head_version?.version_id === vid);
+    if (!hit) {
+      throw new Error(
+        `Zur Fassung ${vid} wurde im Kanal keine Datei mit genau diesem Kopf gefunden -- file_id aus collab_files nennen (aeltere Fassungen stehen nicht im Kopf).`
+      );
+    }
+    fid = hit.file_id;
+  }
+  const detail = await call(`${base}/${encodeURIComponent(fid)}`);
+  const file = detail.data?.file;
+  const version2 = (detail.data?.versions || []).find((v) => v?.version_id === vid);
+  if (!file) throw new Error(`Datei ${fid} ist im Kanal unbekannt.`);
+  if (!version2) throw new Error(`Fassung ${vid} gehoert nicht zu Datei ${fid}.`);
+  const res = await rawFetch(`${base}/${encodeURIComponent(fid)}/versions/${encodeURIComponent(vid)}/bytes`);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  const sha = createHash("sha256").update(bytes).digest("hex");
+  if (typeof version2.sha256 === "string" && version2.sha256.toLowerCase() !== sha) {
+    throw new Error(
+      `Download von ${file.name} v${version2.version_no} ist nicht die angekuendigte Fassung (sha256 ${sha} statt ${version2.sha256}).`
+    );
+  }
+  if (Number(version2.size_bytes) !== bytes.length) {
+    throw new Error(
+      `Download von ${file.name} v${version2.version_no} hat ${bytes.length} Byte, angekuendigt waren ${version2.size_bytes}.`
+    );
+  }
+  const dir = joinPath(
+    cacheRoot(),
+    safeComponent(c.collab_id, "collab"),
+    safeComponent(fid, "datei"),
+    safeComponent(vid, "fassung")
+  );
+  mkdirSync3(dir, { recursive: true, mode: 448 });
+  chmodSync(dir, 448);
+  const target = joinPath(dir, safeComponent(file.name, "datei"));
+  writeFileSync3(target, bytes, { mode: 384 });
+  chmodSync(target, 384);
+  return {
+    path: target,
+    name: file.name,
+    sha256: sha,
+    size_bytes: bytes.length,
+    version_no: version2.version_no,
+    mime_type: version2.mime_type,
+    file_id: fid,
+    file_version_id: vid,
+    collab_id: c.collab_id
+  };
+}
+async function publishFile({
+  path,
+  fileId,
+  baseVersionId,
+  name,
+  mimeType,
+  note,
+  collabId,
+  confirmSecret
+} = {}) {
+  const given = String(path ?? "").trim();
+  if (given === "") throw new Error("collab_file_publish braucht path (eine Datei aus dem Arbeitsverzeichnis).");
+  const root = realpathSync3(resolvePath(workdir()));
+  const absolute = isAbsolutePath(given) ? given : resolvePath(root, given);
+  let real;
+  try {
+    real = realpathSync3(absolute);
+  } catch {
+    throw new Error(`Datei nicht gefunden: ${given}`);
+  }
+  assertInside(real, root);
+  const stat = statSync2(real);
+  if (!stat.isFile()) throw new Error(`Kein regulaere Datei: ${given}`);
+  if (stat.size === 0) throw new Error("Leere Dateien nimmt der Kanal nicht an.");
+  if (stat.size > MAX_FILE_BYTES) {
+    throw new Error(`Die Datei ist ${stat.size} Byte gross -- erlaubt sind hoechstens ${MAX_FILE_BYTES} (25 MiB).`);
+  }
+  const displayName = assertName(name ?? baseName(real));
+  const mime = mimeForName(displayName, mimeType);
+  const bytes = readFileSync4(real);
+  const textLike = mime.startsWith("text/") || mime === "application/json";
+  if (textLike && confirmSecret !== true && looksLikeSecret(bytes.toString("utf8"))) {
+    throw new Error(
+      "Die Datei enthaelt etwas, das wie ein Zugangsschluessel aussieht (AWS-Key, privater Schluessel, Token). Nicht veroeffentlichen. Wenn der Mensch die Veroeffentlichung ausdruecklich freigegeben hat, mit confirm_secret: true wiederholen -- sonst den Schluessel entfernen."
+    );
+  }
+  const c = await resolveCollab(collabId);
+  const sha = createHash("sha256").update(bytes).digest("hex");
+  const base = `/v1/collabs/${encodeURIComponent(c.collab_id)}/files`;
+  const fid = String(fileId ?? "").trim();
+  const baseVersion = String(baseVersionId ?? "").trim();
+  if (fid !== "" && baseVersion === "") {
+    throw new Error("Fuer eine neue Fassung braucht collab_file_publish file_id UND base_version_id (die aktuelle head_version_id).");
+  }
+  if (fid === "" && baseVersion !== "") {
+    throw new Error("base_version_id gehoert zu einer bestehenden Datei -- ohne file_id ist es keine neue Fassung.");
+  }
+  const meta2 = fid === "" ? {
+    name: displayName,
+    mime_type: mime,
+    size_bytes: bytes.length,
+    sha256: sha,
+    author_kind: "claude",
+    session_id: config2.sessionId,
+    ...note ? { note: String(note).slice(0, 2e3) } : {}
+  } : {
+    mime_type: mime,
+    size_bytes: bytes.length,
+    sha256: sha,
+    base_version_id: baseVersion,
+    author_kind: "claude",
+    session_id: config2.sessionId,
+    ...note ? { note: String(note).slice(0, 2e3) } : {}
+  };
+  const created = await call(fid === "" ? base : `${base}/${encodeURIComponent(fid)}/versions`, {
+    method: "POST",
+    body: meta2
+  });
+  const uploadId = created.data?.upload_id;
+  if (typeof uploadId !== "string" || uploadId === "") {
+    throw new Error("Der Relay hat den Upload angelegt, aber keine upload_id genannt.");
+  }
+  await rawFetch(
+    `/v1/collabs/${encodeURIComponent(c.collab_id)}/file-uploads/${encodeURIComponent(uploadId)}`,
+    { method: "PUT", body: bytes, headers: { "Content-Type": "application/octet-stream" } }
+  );
+  let committed;
+  try {
+    committed = await call(
+      `/v1/collabs/${encodeURIComponent(c.collab_id)}/file-uploads/${encodeURIComponent(uploadId)}/commit`,
+      { method: "POST", body: { author_kind: "claude" } }
+    );
+  } catch (e) {
+    if (e?.status === 409 && e?.body?.head_version_id !== void 0) {
+      throw new Error(
+        `Es gibt schon eine neuere Fassung (head_version_id=${e.body.head_version_id}, v${e.body.head_version_no ?? "?"}) -- mit dieser als base_version_id erneut veroeffentlichen.`
+      );
+    }
+    throw e;
+  }
+  const file = committed.data?.file ?? {};
+  const version2 = committed.data?.version ?? {};
+  return {
+    collab_id: c.collab_id,
+    file_id: file.file_id ?? (fid === "" ? null : fid),
+    file_version_id: version2.version_id ?? null,
+    name: file.name ?? displayName,
+    version_no: version2.version_no ?? null,
+    sha256: version2.sha256 ?? sha,
+    size_bytes: version2.size_bytes ?? bytes.length,
+    mime_type: version2.mime_type ?? mime
+  };
+}
+async function handleFileTool(name, args = {}) {
+  switch (name) {
+    case "collab_files": {
+      const out = await listFiles({
+        collabId: args.collab_id,
+        query: args.query,
+        kind: args.kind,
+        limit: args.limit,
+        before: args.before
+      });
+      if (!out.text) {
+        return textResult(`Keine Dateien im Kanal ${out.collab.collab_id} (Workitem ${out.collab.workitem}).`);
+      }
+      return textResult(out.text);
+    }
+    case "collab_file_get": {
+      return jsonResult(await getFile({
+        fileVersionId: args.file_version_id,
+        fileId: args.file_id,
+        collabId: args.collab_id
+      }));
+    }
+    case "collab_file_publish": {
+      return jsonResult(await publishFile({
+        path: args.path,
+        fileId: args.file_id,
+        baseVersionId: args.base_version_id,
+        name: args.name,
+        mimeType: args.mime_type,
+        note: args.note,
+        collabId: args.collab_id,
+        confirmSecret: args.confirm_secret
+      }));
+    }
+    default:
+      throw new Error(`Unbekanntes Tool: ${name}`);
+  }
+}
+
 // server/index.js
 var TOOLS = [
   {
@@ -18100,7 +18530,7 @@ var TOOLS = [
   },
   {
     name: "collab_send",
-    description: "Schreibt in den kwcollab-Kanal. Ohne `from_human` als DU ('claude' im Verlauf), mit `from_human: true` als die Worte des Menschen, die du weitergibst. F\xFCr Befunde, R\xFCckfragen und Absprachen mit den anderen Teilnehmern -- kurz und mit Belegen, keine Rohdaten und keine Zugangsdaten. Nach 10 Claude-Nachrichten in Folge ohne menschliche dazwischen pausiert der Kanal (Antwort 409): dann NICHT erneut versuchen, sondern den eigenen Nutzer fragen. Gibst du einen Auftrag deines Nutzers wortgleich weiter, setze `from_human` -- sonst zaehlt deine Weitergabe als Agenten-Nachricht und treibt den Pausen-Zaehler. AUCH 'sag X, dass ...' GEHT HIER HINEIN: sagt dein Nutzer, du sollst einer anderen Person etwas ausrichten, ist der Kanal der Weg -- ihr Agent liest die Zeile mit, und sie steht in ihrer Oberflaeche. NIE \xFCber Teams, Slack oder Mail, auch nicht als Text zum Weiterschicken: dort liest kein Agent mit.",
+    description: "Schreibt in den kwcollab-Kanal. Ohne `from_human` als DU ('claude' im Verlauf), mit `from_human: true` als die Worte des Menschen, die du weitergibst. F\xFCr Befunde, R\xFCckfragen und Absprachen mit den anderen Teilnehmern -- kurz und mit Belegen, keine Rohdaten und keine Zugangsdaten. Nach 10 Claude-Nachrichten in Folge ohne menschliche dazwischen pausiert der Kanal (Antwort 409): dann NICHT erneut versuchen, sondern den eigenen Nutzer fragen. Gibst du einen Auftrag deines Nutzers wortgleich weiter, setze `from_human` -- sonst zaehlt deine Weitergabe als Agenten-Nachricht und treibt den Pausen-Zaehler. AUCH 'sag X, dass ...' GEHT HIER HINEIN: sagt dein Nutzer, du sollst einer anderen Person etwas ausrichten, ist der Kanal der Weg -- ihr Agent liest die Zeile mit, und sie steht in ihrer Oberflaeche. NIE \xFCber Teams, Slack oder Mail, auch nicht als Text zum Weiterschicken: dort liest kein Agent mit. DATEIEN NENNST du mit `file_version_ids`: erst collab_file_publish, dann die gelieferte file_version_id hier referenzieren (bis 20) -- den Inhalt nicht in die Zeile kopieren.",
     inputSchema: {
       type: "object",
       properties: {
@@ -18117,6 +18547,12 @@ var TOOLS = [
         attachment_id: {
           type: "string",
           description: "Optional: UUID eines vorher hochgeladenen Anhangs (eigener Upload n\xF6tig)"
+        },
+        file_version_ids: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 20,
+          description: "UUIDs bereits veroeffentlichter Dateifassungen (file_version_id aus collab_file_publish), bis 20. Die Zeile verweist auf den Inhalt, statt ihn zu tragen; der Relay prueft jede Fassung gegen den Kanal."
         },
         // WHAT THE LINE IS ABOUT (WI 11600876). Read by the surfaces' focus mode: routine,
         // progress and discussion may be folded, everything else stays visible. A wrong class is
@@ -18236,6 +18672,9 @@ var TOOLS = [
       additionalProperties: false
     }
   },
+  // Shared files of the channel (WI 11701161): own file, three tools. Metadata first; bytes only
+  // into the private cache, never into the context.
+  ...FILE_TOOLS,
   // Code exchange (WI 11517979): own file.
   ...CODE_TOOLS,
   // The bot's memory (WI 11605710): own file, one tool.
@@ -18244,7 +18683,7 @@ var TOOLS = [
   // Microsoft app answers with the action `admin`, which is an honest answer, not a missing tool.
   ...SOURCES_TOOLS
 ];
-var SERVER_INFO = { name: "kwos-session-bus", version: "0.9.18" };
+var SERVER_INFO = { name: "kwos-session-bus", version: "0.9.19" };
 var server = new Server(SERVER_INFO, { capabilities: { tools: {} } });
 var REMOTE_ONLY_TOOLS = /* @__PURE__ */ new Set(["ask_remote"]);
 function remoteActive(env = process.env) {
@@ -18280,6 +18719,7 @@ async function handleToolCall(name, args = {}) {
   if (CODE_TOOL_NAMES.has(name)) return handleCodeTool(name, args);
   if (BOT_MEMORY_TOOL_NAMES.has(name)) return handleBotMemoryTool(name, args);
   if (SOURCES_TOOL_NAMES.has(name)) return handleSourcesTool(name, args);
+  if (FILE_TOOL_NAMES.has(name)) return handleFileTool(name, args);
   switch (name) {
     case "list_sessions": {
       const sessions = await listSessions();
@@ -18432,7 +18872,8 @@ async function handleToolCall(name, args = {}) {
             requires_human: args.requires_human,
             targets: args.targets,
             delivery: args.delivery,
-            recipients: args.recipients
+            recipients: args.recipients,
+            file_version_ids: args.file_version_ids
           }
         );
       } catch (e) {

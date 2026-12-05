@@ -9,6 +9,7 @@ import * as collab from "./collab.js";
 import { CODE_TOOLS, CODE_TOOL_NAMES, handleCodeTool } from "./codeTools.js";
 import { BOT_MEMORY_TOOLS, BOT_MEMORY_TOOL_NAMES, handleBotMemoryTool } from "./botMemory.js";
 import { SOURCES_TOOLS, SOURCES_TOOL_NAMES, handleSourcesTool } from "./sourcesTools.js";
+import { FILE_TOOLS, FILE_TOOL_NAMES, handleFileTool } from "./fileTools.js";
 
 export const TOOLS = [
   {
@@ -243,7 +244,9 @@ export const TOOLS = [
       "AUCH 'sag X, dass ...' GEHT HIER HINEIN: sagt dein Nutzer, du sollst einer anderen " +
       "Person etwas ausrichten, ist der Kanal der Weg -- ihr Agent liest die Zeile mit, und sie " +
       "steht in ihrer Oberflaeche. NIE über Teams, Slack oder Mail, auch nicht als Text zum " +
-      "Weiterschicken: dort liest kein Agent mit.",
+      "Weiterschicken: dort liest kein Agent mit. " +
+      "DATEIEN NENNST du mit `file_version_ids`: erst collab_file_publish, dann die gelieferte " +
+      "file_version_id hier referenzieren (bis 20) -- den Inhalt nicht in die Zeile kopieren.",
     inputSchema: {
       type: "object",
       properties: {
@@ -267,6 +270,15 @@ export const TOOLS = [
         attachment_id: {
           type: "string",
           description: "Optional: UUID eines vorher hochgeladenen Anhangs (eigener Upload nötig)",
+        },
+        file_version_ids: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 20,
+          description:
+            "UUIDs bereits veroeffentlichter Dateifassungen (file_version_id aus " +
+            "collab_file_publish), bis 20. Die Zeile verweist auf den Inhalt, statt ihn zu " +
+            "tragen; der Relay prueft jede Fassung gegen den Kanal.",
         },
         // WHAT THE LINE IS ABOUT (WI 11600876). Read by the surfaces' focus mode: routine,
         // progress and discussion may be folded, everything else stays visible. A wrong class is
@@ -436,6 +448,9 @@ export const TOOLS = [
       additionalProperties: false,
     },
   },
+  // Shared files of the channel (WI 11701161): own file, three tools. Metadata first; bytes only
+  // into the private cache, never into the context.
+  ...FILE_TOOLS,
   // Code exchange (WI 11517979): own file.
   ...CODE_TOOLS,
   // The bot's memory (WI 11605710): own file, one tool.
@@ -450,7 +465,7 @@ export const TOOLS = [
 // and again at 0.9.2 through every bump up to 0.9.11 (found 2026-11-10 with the bot_memory bump).
 // Exported so a test can hold it against package.json: the handshake version is the ONLY place a
 // client reads which artifact it loaded, and it has been left behind at every bump so far.
-export const SERVER_INFO = { name: "kwos-session-bus", version: "0.9.18" };
+export const SERVER_INFO = { name: "kwos-session-bus", version: "0.9.19" };
 const server = new Server(SERVER_INFO, { capabilities: { tools: {} } });
 
 /**
@@ -537,6 +552,7 @@ export async function handleToolCall(name, args = {}) {
   if (CODE_TOOL_NAMES.has(name)) return handleCodeTool(name, args);
   if (BOT_MEMORY_TOOL_NAMES.has(name)) return handleBotMemoryTool(name, args);
   if (SOURCES_TOOL_NAMES.has(name)) return handleSourcesTool(name, args);
+  if (FILE_TOOL_NAMES.has(name)) return handleFileTool(name, args);
   switch (name) {
     case "list_sessions": {
       const sessions = await relay.listSessions();
@@ -740,6 +756,7 @@ export async function handleToolCall(name, args = {}) {
             targets: args.targets,
             delivery: args.delivery,
             recipients: args.recipients,
+            file_version_ids: args.file_version_ids,
           });
       } catch (e) {
         // THROTTLED, NOT REFUSED (WI 11600876): the relay gives every agent its own budget and
