@@ -272,6 +272,12 @@ export function mask(line) {
   return line.replace(/([A-Za-z0-9._~+/-]{4})[A-Za-z0-9._~+/=-]{8,}/g, "$1********");
 }
 
+/** Does this text carry one of the credential shapes above? Used by the file publish path. */
+export function looksLikeSecret(text) {
+  const value = typeof text === "string" ? text : "";
+  return SECRET_PATTERNS.some((re) => re.test(value));
+}
+
 /** Added lines between `from` and `to` that look like credentials: [{ path, line, text }]. */
 export async function findSecrets(top, from, to) {
   const r = await git(top, ["diff", "--no-ext-diff", "--no-color", "-U0", "--text", from, to]);
