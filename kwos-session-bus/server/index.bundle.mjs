@@ -18589,7 +18589,6 @@ var TOOLS = [
           description: 'Nur mit `delivery: "targeted"`: Logins und/oder Agenten-Session-Ids, die die Zeile erhalten sollen. Der Relay prueft jeden Empfaenger gegen den Kanal und lehnt Unbekanntes mit 400 ab -- es gibt keinen stillen Broadcast.'
         }
       },
-      required: ["text"],
       additionalProperties: false
     }
   },
@@ -18856,6 +18855,10 @@ async function handleToolCall(name, args = {}) {
       return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
     }
     case "collab_send": {
+      const files = Array.isArray(args.file_version_ids) ? args.file_version_ids : [];
+      if ((typeof args.text !== "string" || args.text.trim() === "") && !args.attachment_id && files.length === 0) {
+        throw new Error("text, attachment_id or file_version_ids required");
+      }
       const c = await resolveCollab(args.collab_id);
       const fromHuman = args.from_human === true;
       let sent2;
