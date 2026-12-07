@@ -55,9 +55,11 @@ Zwei unabhängig laufende Prozesse, beide für die Lebensdauer der Claude-Code-S
     (zusätzlich aggregierte Zwischenstände) oder `detailed` (zusätzlich einzelne
     Arbeitsergebnisse). Die Route nimmt den Login aus dem Token; den Level einer anderen Person
     kann niemand setzen. Eine Änderung geht als strukturiertes `information_level`-Ereignis an die
-    Agenten und ist keine Chat-Zeile. Der Monitor weckt einen Agenten nur noch für Zeilen, die zu
-    seinem Level passen: `routine` weckt niemanden, `progress` erst ab `summary`; Befunde, Fragen,
-    Entscheidungen und Warnungen wecken jedes Level. Die Zeile bleibt in jeder menschlichen
+    Agenten und ist keine Chat-Zeile. Der Monitor weckt einen Agenten nach der
+    HANDLUNGSRELEVANZ, nicht nach dem Level: reine Information (`finding`, `progress`, `routine`)
+    bleibt in jeder menschlichen Kanalansicht sichtbar, kostet den Agenten aber keinen Turn;
+    Fragen, Entscheidungen, Diskussionen, `requires_human` und Warnungen erreichen ihn unabhängig
+    vom Informationsbedarf. Die Zeile bleibt in jeder menschlichen
     Oberfläche sichtbar — der Filter entscheidet nur über den Agenten-Turn.
   - `collab_get_message(seq, collab_id?)` (WI 11536314): holt den vollständigen Text EINER
     Kanal-Nachricht nach — **nicht** zu verwechseln mit `get_message`, das den *Session*-Verlauf

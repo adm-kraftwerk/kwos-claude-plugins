@@ -1,9 +1,9 @@
-// The information level on the RECEIVING side (WI 11744173): which level this session's person
-// chose, whether a line may wake the agent, and how the `information_level` event moves the state.
+// The information level on the RECEIVING side (WI 11744173; two dimensions, review 2026-12-07).
 //
-// The relay stores and shows every line; this module only decides whether the AGENT is woken. Each
-// case below is a row of the unit spec's table, so a change to the filter has to change a test
-// that names the rule.
+// The level belongs to the RECEIVING PERSON and shapes what the OTHER agents write. Whether THIS
+// agent is woken is a different question and must not depend on the level: a higher level may not
+// cost more agent turns. These cases pin both halves -- the vocabulary/state and the actionability
+// matrix.
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -12,9 +12,8 @@ import {
   INFORMATION_LEVELS,
   applyInformationLevelEvent,
   informationLevelOf,
-  lineReachesAgent,
+  lineWakesAgent,
   okInformationLevel,
-  selfInformationLevel,
   selfMember,
 } from "../server/informationLevel.js";
 
@@ -41,33 +40,28 @@ test("the session is found by its address or by any agent of its person", () => 
   ];
   assert.equal(selfMember(members, "s-me")?.subject, "u-tim");
   assert.equal(selfMember(members, "s-missing"), null);
-  assert.equal(selfInformationLevel(members, "s-me"), "silent");
-  assert.equal(selfInformationLevel([{ session_id: "s-me", information_level: "detailed" }], "s-me"), "detailed");
 });
 
-test("attention reaches every level; progress only from summary; routine never", () => {
+test("actionable lines wake, pure information does not -- at every level (the level is not an input)", () => {
   const line = (over) => ({ author_kind: "claude", ...over });
-  for (const level of INFORMATION_LEVELS) {
-    for (const cls of ["finding", "discussion", "decision", "question"]) {
-      assert.equal(lineReachesAgent(line({ class: cls }), level), true, `${cls} at ${level}`);
-    }
-    assert.equal(lineReachesAgent(line({ class: "routine" }), level), false, `routine at ${level}`);
-    assert.equal(lineReachesAgent(line({ class: "progress", requires_human: true }), level), true);
-    assert.equal(lineReachesAgent(line({ class: "progress", severity: "warning" }), level), true);
+  for (const cls of ["question", "decision", "discussion"]) {
+    assert.equal(lineWakesAgent(line({ class: cls })), true, cls);
   }
-  assert.equal(lineReachesAgent(line({ class: "progress" }), "silent"), false);
-  assert.equal(lineReachesAgent(line({ class: "progress" }), "summary"), true);
-  assert.equal(lineReachesAgent(line({ class: "progress" }), "detailed"), true);
+  for (const cls of ["finding", "progress", "routine"]) {
+    assert.equal(lineWakesAgent(line({ class: cls })), false, cls);
+  }
+  // A finding that demands action reaches the agent through the actionability flags.
+  assert.equal(lineWakesAgent(line({ class: "finding", requires_human: true })), true);
+  assert.equal(lineWakesAgent(line({ class: "finding", severity: "warning" })), true);
+  assert.equal(lineWakesAgent(line({ class: "progress", severity: "critical" })), true);
 });
 
 test("human, system, code and unclassified lines stay visible -- the filter hides only what it knows", () => {
-  for (const level of INFORMATION_LEVELS) {
-    assert.equal(lineReachesAgent({ author_kind: "human", class: "routine", text: "x" }, level), true);
-    assert.equal(lineReachesAgent({ author_kind: "system", class: "routine", text: "x" }, level), true);
-    assert.equal(lineReachesAgent({ kind: "code", class: "routine" }, level), true);
-    assert.equal(lineReachesAgent({ author_kind: "claude", text: "ohne Klasse" }, level), true);
-    assert.equal(lineReachesAgent({ author_kind: "claude", class: "unknown-new-class" }, level), true);
-  }
+  assert.equal(lineWakesAgent({ author_kind: "human", class: "routine", text: "x" }), true);
+  assert.equal(lineWakesAgent({ author_kind: "system", class: "routine", text: "x" }), true);
+  assert.equal(lineWakesAgent({ kind: "code", class: "routine" }), true);
+  assert.equal(lineWakesAgent({ author_kind: "claude", text: "ohne Klasse" }), true);
+  assert.equal(lineWakesAgent({ author_kind: "claude", class: "unknown-new-class" }), true);
 });
 
 test("the change event moves the member it names and ignores a stale one", () => {
@@ -79,13 +73,13 @@ test("the change event moves the member it names and ignores a stale one", () =>
     subject: "U-MARA", information_level: "detailed", changed_at: "2026-12-07T10:01:00.000Z",
   }));
   assert.equal(changed?.subject, "u-mara");
-  assert.equal(selfInformationLevel(members, "s-me"), "detailed");
+  assert.equal(informationLevelOf(members[0]), "detailed");
 
   // A frame from before the stored instant must not overwrite the newer value.
   assert.equal(applyInformationLevelEvent(members, {
     subject: "u-mara", information_level: "summary", changed_at: "2026-12-07T09:00:00.000Z",
   }), null);
-  assert.equal(selfInformationLevel(members, "s-me"), "detailed");
+  assert.equal(informationLevelOf(members[0]), "detailed");
 });
 
 test("a change for a person the poll has not shown yet is kept, not dropped", () => {

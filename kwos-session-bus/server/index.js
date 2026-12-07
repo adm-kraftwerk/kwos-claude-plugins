@@ -307,8 +307,10 @@ export const TOOLS = [
       "Person etwas ausrichten, ist der Kanal der Weg -- ihr Agent liest die Zeile mit, und sie " +
       "steht in ihrer Oberflaeche. NIE über Teams, Slack oder Mail, auch nicht als Text zum " +
       "Weiterschicken: dort liest kein Agent mit. Richte die Detailtiefe am Informationsbedarf der " +
-      "Empfänger aus (`collab_status` nennt ihn): `progress` und `routine` wecken je nach Level " +
-      "nicht jeden Agenten, und was niemanden erreicht, muss auch nicht geschrieben werden.",
+      "Empfänger aus (`collab_status` nennt ihn): reine Information (`finding`, `progress`) weckt" +
+      " den Empfänger-Agenten nicht, `question`, `decision`, `discussion`, `requires_human` und" +
+      " Warnungen erreichen ihn unabhängig vom Level. Was niemanden erreicht, muss auch nicht" +
+      " geschrieben werden.",
     inputSchema: {
       type: "object",
       properties: {
@@ -348,7 +350,7 @@ export const TOOLS = [
             "`progress`. `question`: ein MENSCH muss antworten (dann `requires_human: true`). " +
             "`decision`: nur wenn ein Mensch entschieden hat -- dein eigener Vorschlag ist " +
             "`discussion`, eine Weitergabe `finding`; der Relay weist `decision` von einer " +
-            "Maschine mit 403 ab. Ohne Klasse bleibt die Zeile sichtbar und weckt jedes Level.",
+            "Maschine mit 403 ab. Ohne Klasse bleibt die Zeile sichtbar und weckt den Agenten.",
         },
         severity: {
           type: "string",
