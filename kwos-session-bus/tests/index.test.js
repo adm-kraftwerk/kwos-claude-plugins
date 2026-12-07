@@ -394,3 +394,90 @@ test("collab_accept schickt die EIGENE session_id an den Relay", async () => {
     mock.restore();
   }
 });
+
+// ── Informationsbedarf (WI 11744173) ──────────────────────────────────────────────────────────
+
+test("collab_set_information_level bietet die drei Werte an und verlangt den Level", () => {
+  const tool = TOOLS.find((t) => t.name === "collab_set_information_level");
+  assert.ok(tool, "collab_set_information_level fehlt in TOOLS");
+  assert.deepEqual(tool.inputSchema.properties.information_level.enum, ["silent", "summary", "detailed"]);
+  assert.deepEqual(tool.inputSchema.required, ["information_level"]);
+  // Der Level gehoert dem Aufrufer; es gibt kein Feld fuer eine andere Person.
+  assert.equal(tool.inputSchema.properties.subject, undefined);
+});
+
+test("collab_set_information_level schickt nur den eigenen Level an die Kanalroute", async () => {
+  const mock = installFetchMock((url) => {
+    const u = String(url);
+    if (u.endsWith("/v1/collabs")) {
+      return Promise.resolve({
+        ok: true, status: 200, headers: { get: () => "application/json" },
+        json: async () => ({ collabs: [joinedCollab()] }),
+      });
+    }
+    return Promise.resolve({
+      ok: true, status: 200, headers: { get: () => "application/json" },
+      json: async () => ({ information_level: "detailed", changed: true }),
+    });
+  });
+  try {
+    const out = await handleToolCall("collab_set_information_level", {
+      collab_id: joinedCollab().collab_id, information_level: "detailed",
+    });
+    assert.match(out.content[0].text, /detailed/);
+    const sent = mock.calls.find((c) => String(c.url).endsWith("/information-level"));
+    assert.ok(sent, "die Route wurde nicht aufgerufen");
+    assert.deepEqual(JSON.parse(sent.init.body), { information_level: "detailed" });
+  } finally {
+    mock.restore();
+  }
+});
+
+test("collab_status nennt den Informationsbedarf jedes Teilnehmers und den eigenen", async () => {
+  const detail = {
+    members: [
+      { subject: "u-me", session_id: "sess-self", status: "joined", information_level: "summary" },
+      { subject: "u-mara", display_name: "Mara K.", status: "joined", information_level: "detailed" },
+    ],
+  };
+  const mock = installFetchMock((url) => {
+    const u = String(url);
+    const json = (body) => Promise.resolve({
+      ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => body,
+    });
+    if (u.endsWith("/v1/collabs")) return json({ collabs: [joinedCollab()] });
+    return json(detail);
+  });
+  try {
+    const out = await handleToolCall("collab_status", {});
+    const parsed = JSON.parse(out.content[0].text);
+    assert.equal(parsed[0].my_information_level, "summary");
+    assert.deepEqual(parsed[0].participants.map((p) => p.information_level), ["summary", "detailed"]);
+  } finally {
+    mock.restore();
+  }
+});
+
+test("collab_send nennt nach dem Schreiben den Informationsbedarf der anderen", async () => {
+  const collabRow = {
+    ...joinedCollab(),
+    members: [
+      { subject: "u-me", session_id: "sess-self", status: "joined", information_level: "silent" },
+      { subject: "u-mara", display_name: "Mara K.", status: "joined", information_level: "detailed" },
+    ],
+  };
+  const mock = installFetchMock((url) => {
+    const u = String(url);
+    const json = (body) => Promise.resolve({
+      ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => body,
+    });
+    if (u.endsWith("/v1/collabs")) return json({ collabs: [collabRow] });
+    return json({ message: { seq: 1 }, claude_streak: 0 });
+  });
+  try {
+    const out = await handleToolCall("collab_send", { collab_id: collabRow.collab_id, text: "Befund" });
+    assert.match(out.content[0].text, /Informationsbedarf der anderen: Mara K\. \(detailed\)/);
+  } finally {
+    mock.restore();
+  }
+});

@@ -45,6 +45,7 @@ import { collabLine, collabClosedLine, senderName } from "./collabLine.js";
 import { takeOwnHumanLine } from "./ownHumanLines.js";
 import * as collab from "./collab.js";
 import { codeServing as defaultCodeServing } from "./codeMonitor.js";
+import { applyInformationLevelEvent, lineReachesAgent, selfInformationLevel } from "./informationLevel.js";
 
 // How often the monitor asks which channels this session is in. Short enough that joining feels
 // immediate, long enough that an idle session does not hammer the relay: one small GET.
@@ -164,7 +165,7 @@ function systemText(text, members, selfSessionId) {
   return `${text.trim()} ${LEAD_JOIN_NOTE}`;
 }
 
-export function frameToLine(raw, { members = [], selfSessionId = null, selfSubject = null, selfRepo = null, collabId = null, after = 0, wakeOnCode = true } = {}) {
+export function frameToLine(raw, { members = [], selfSessionId = null, selfSubject = null, selfRepo = null, collabId = null, after = 0, wakeOnCode = true, selfLevel = "silent" } = {}) {
   let msg;
   try { msg = JSON.parse(raw); } catch { return null; }
   if (!msg || typeof msg !== "object") return null;
@@ -200,6 +201,11 @@ export function frameToLine(raw, { members = [], selfSessionId = null, selfSubje
   // hook -- and every line costs tokens on the workitem whether anybody is watching or not.
   // A QUESTION to the humans (`escalate`) is always shown: it is what needs an answer.
   if (msg.kind === "code" && !wakeOnCode && msg.payload?.type !== "escalate") return null;
+  // HOW MUCH THIS RECEIVER WANTS TO HEAR (WI 11744173). The person's level gates what WAKES the
+  // agent: `routine` never does, `progress` only from summary up; attention (finding, question,
+  // decision, discussion, a warning) always does. The line stays in the channel for every human
+  // surface -- this is the delivery path, not a UI filter (s. informationLevel.js).
+  if (!lineReachesAgent(msg, selfLevel)) return null;
   // A message without text is a valid case (a screenshot speaks for itself) -- collabLine names
   // the attachment then. `seq` goes into the head: it is how the reader names this line later
   // (`collab_get_message`), including a part it never saw.
@@ -358,7 +364,14 @@ export async function startCollabListener({ writeLine, stdin = process.stdin, is
       await code?.refresh(c.collab_id, entry);
       log.info("Collab-Kanal verbunden.", { collabId: c.collab_id, workitem: c.workitem });
       runSseReceiver(
-        (raw) => {
+        (raw, event) => {
+          // A CHANGE OF SOMEBODY'S LEVEL IS STATE, NOT A LINE (WI 11744173). It updates the member
+          // list this monitor already holds and prints nothing: a settings change must not wake an
+          // agent, and the next line is judged against the new value.
+          if (event === "information_level") {
+            applyInformationLevelEvent(entry.members, raw);
+            return;
+          }
           const lines = frameToLine(raw, {
             members: entry.members, selfSessionId: config.sessionId,
             // Which PERSON this address belongs to: a line of the owner's other session is not a
@@ -372,6 +385,9 @@ export async function startCollabListener({ writeLine, stdin = process.stdin, is
             // resumes by `Last-Event-ID`, this is the second belt for a frame that arrives twice).
             after: entry.printedSeq,
             wakeOnCode: entry.wake !== false,
+            // HOW MUCH THIS PERSON WANTS (WI 11744173): read from the member list, refreshed by the
+            // poll and by the `information_level` event above.
+            selfLevel: selfInformationLevel(entry.members, config.sessionId),
           });
           if (!lines) return;
           // ONE frame, but possibly SEVERAL lines: a message longer than one monitor line arrives as

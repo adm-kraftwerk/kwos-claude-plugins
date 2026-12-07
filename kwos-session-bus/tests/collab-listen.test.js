@@ -41,7 +41,7 @@ mkdirSync(join(dir, MARKER_DIR), { recursive: true });
 writeFileSync(join(dir, MARKER_DIR, clientMarkerName(process.env.KWOS_CLIENT_ID)), SESSION);
 process.chdir(dir);
 
-const { startCollabListener, stdinIsChannel } = await import("../server/collab-listen.js");
+const { startCollabListener, stdinIsChannel, frameToLine } = await import("../server/collab-listen.js");
 
 const jsonResponse = (body) =>
   Promise.resolve({
@@ -285,4 +285,39 @@ test("stdin MIT Kanal: sein EOF beendet den Empfang weiterhin", async () => {
   } finally {
     mock.restore();
   }
+});
+
+// ── Der Informationsbedarf entscheidet, was den Agenten WECKT (WI 11744173) ──────────────────
+
+const claudeFrame = (over) => JSON.stringify({
+  seq: 9001, collab_id: COLLAB, from_subject: "u-mara", author_kind: "claude",
+  text: "Zwischenstand", ...over,
+});
+
+test("eine Fortschrittszeile weckt silent nicht, summary und detailed schon", () => {
+  const progress = claudeFrame({ class: "progress" });
+  assert.equal(frameToLine(progress, { selfLevel: "silent", after: 0 }), null);
+  assert.ok(frameToLine(progress, { selfLevel: "summary", after: 0 })?.length);
+  assert.ok(frameToLine(progress, { selfLevel: "detailed", after: 0 })?.length);
+});
+
+test("routine weckt niemanden; ein Befund weckt jeden Level", () => {
+  const routine = claudeFrame({ class: "routine" });
+  for (const level of ["silent", "summary", "detailed"]) {
+    assert.equal(frameToLine(routine, { selfLevel: level, after: 0 }), null);
+  }
+  const finding = claudeFrame({ class: "finding", text: "502 nach 60 s" });
+  for (const level of ["silent", "summary", "detailed"]) {
+    assert.ok(frameToLine(finding, { selfLevel: level, after: 0 })?.length, `finding at ${level}`);
+  }
+});
+
+test("eine unklassifizierte Zeile bleibt sichtbar -- der Filter verbirgt nur, was er kennt", () => {
+  const plain = claudeFrame({ class: undefined });
+  assert.ok(frameToLine(plain, { selfLevel: "silent", after: 0 })?.length);
+});
+
+test("eine Warnung und eine menschliche Handlungsanforderung wecken auch silent", () => {
+  assert.ok(frameToLine(claudeFrame({ class: "progress", severity: "warning" }), { selfLevel: "silent", after: 0 })?.length);
+  assert.ok(frameToLine(claudeFrame({ class: "progress", requires_human: true }), { selfLevel: "silent", after: 0 })?.length);
 });

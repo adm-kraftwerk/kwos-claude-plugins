@@ -251,6 +251,21 @@ export async function collabDetail(collabId) {
 }
 
 /**
+ * POST /v1/collabs/{id}/information-level -- THIS person's level in the channel (WI 11744173).
+ *
+ * The person, not the agent: the relay takes the subject from the token, so a session cannot
+ * change anybody else's level and no field names one. `silent` is the channel's unchanged
+ * behaviour; `summary` and `detailed` make the sending agents report more.
+ */
+export async function setInformationLevel(collabId, level) {
+  const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/information-level`, {
+    method: "POST",
+    body: { information_level: level },
+  });
+  return data ?? {};
+}
+
+/**
  * The relay's ceiling for a line's short form (relay/lib.js::COLLAB_SUMMARY_MAX). One number for
  * both sides: the relay refuses anything longer, so the client must not be able to produce it.
  */

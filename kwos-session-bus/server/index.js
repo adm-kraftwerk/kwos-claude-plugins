@@ -9,6 +9,19 @@ import * as collab from "./collab.js";
 import { CODE_TOOLS, CODE_TOOL_NAMES, handleCodeTool } from "./codeTools.js";
 import { BOT_MEMORY_TOOLS, BOT_MEMORY_TOOL_NAMES, handleBotMemoryTool } from "./botMemory.js";
 import { SOURCES_TOOLS, SOURCES_TOOL_NAMES, handleSourcesTool } from "./sourcesTools.js";
+import { INFORMATION_LEVELS, informationLevelOf } from "./informationLevel.js";
+
+/**
+ * The other participants' information levels, as ONE sentence appended to a send's answer
+ * (WI 11744173). The sender has just written; naming what the others asked for is what lets it
+ * phrase the NEXT line for the right recipient, without a second tool call.
+ */
+function recipientLevels(collabRow) {
+  const others = (collabRow?.members ?? []).filter((m) => !collab.memberHasSession(m, config.sessionId));
+  if (others.length === 0) return "";
+  const list = others.map((m) => `${m.display_name ?? m.subject ?? "?"} (${informationLevelOf(m)})`).join(", ");
+  return ` Informationsbedarf der anderen: ${list}.`;
+}
 
 export const TOOLS = [
   {
@@ -231,6 +244,30 @@ export const TOOLS = [
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
+    name: "collab_set_information_level",
+    description:
+      "Setzt DEINEN Informationsbedarf im kwcollab-Kanal (WI 11744173). Der Level gehört der " +
+      "EMPFANGENDEN Person, nicht dem sendenden Agenten: er bestimmt, wie ausführlich die Agenten " +
+      "der anderen künftig über ihre Arbeit berichten -- nicht, welche bisherigen Zeilen du siehst. " +
+      "`silent` ist das bisherige Verhalten (nur notwendige Abstimmung, Blocker, Befunde, Fragen); " +
+      "`summary` ergänzt aggregierte Zwischenstände; `detailed` ergänzt einzelne Arbeitsergebnisse. " +
+      "Die Änderung geht als strukturiertes Protokollereignis an die anderen Agenten und braucht " +
+      "keine Chat-Nachricht. Den Level einer ANDEREN Person kannst du damit nicht ändern.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        information_level: {
+          type: "string",
+          enum: [...INFORMATION_LEVELS],
+          description: "silent, summary oder detailed -- dein eigener Bedarf als Empfänger",
+        },
+        collab_id: { type: "string", description: "Nur nötig, wenn diese Session in mehreren Kanälen ist" },
+      },
+      required: ["information_level"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "collab_send",
     description:
       "Schreibt in den kwcollab-Kanal. Ohne `from_human` als DU ('claude' im Verlauf), mit " +
@@ -243,7 +280,9 @@ export const TOOLS = [
       "AUCH 'sag X, dass ...' GEHT HIER HINEIN: sagt dein Nutzer, du sollst einer anderen " +
       "Person etwas ausrichten, ist der Kanal der Weg -- ihr Agent liest die Zeile mit, und sie " +
       "steht in ihrer Oberflaeche. NIE über Teams, Slack oder Mail, auch nicht als Text zum " +
-      "Weiterschicken: dort liest kein Agent mit.",
+      "Weiterschicken: dort liest kein Agent mit. Richte die Detailtiefe am Informationsbedarf der " +
+      "Empfänger aus (`collab_status` nennt ihn): `progress` und `routine` wecken je nach Level " +
+      "nicht jeden Agenten, und was niemanden erreicht, muss auch nicht geschrieben werden.",
     inputSchema: {
       type: "object",
       properties: {
@@ -714,6 +753,9 @@ export async function handleToolCall(name, args = {}) {
           receiving: myAgent ? connectedFlag(myAgent.connected) : null,
           participants: members.map((m) => ({
             subject: m.subject, name: m.display_name ?? null, role: m.role, status: m.status,
+            // HOW MUCH THIS PERSON WANTS TO HEAR (WI 11744173): the receiver's level, so the
+            // sending agent can phrase and route its lines accordingly.
+            information_level: informationLevelOf(m),
             connected: connectedFlag(m.connected),
             agents: (m.agents ?? []).map((a) => ({
               session_id: a?.session_id ?? null,
@@ -721,11 +763,29 @@ export async function handleToolCall(name, args = {}) {
               connected: connectedFlag(a?.connected),
             })),
           })),
+          // The reader's own answer, in one field: this is what decides whether the next progress
+          // line wakes THIS agent.
+          my_information_level: informationLevelOf(mine ?? {}),
           subjects: detail?.subjects ?? [],
           leases: detail?.leases ?? [],
         });
       }
       return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
+    }
+    case "collab_set_information_level": {
+      // THE TOOL CHANGES ONLY THE CALLER'S ROW. The relay takes the subject from the token; there is
+      // no field for somebody else, and `collab_id` is resolved to a channel this session is in.
+      const c = await collab.resolveCollab(args.collab_id);
+      const data = await collab.setInformationLevel(c.collab_id, args.information_level);
+      const level = typeof data?.information_level === "string" ? data.information_level : args.information_level;
+      return {
+        content: [{
+          type: "text",
+          text: `Dein Informationsbedarf in Kanal ${c.collab_id} (Workitem ${c.workitem}) steht auf ` +
+            `"${level}". Die anderen Agenten richten ihr künftiges Sendeverhalten daran aus; bereits ` +
+            "empfangene Zeilen bleiben, wie sie sind.",
+        }],
+      };
     }
     case "collab_send": {
       const c = await collab.resolveCollab(args.collab_id);
@@ -762,7 +822,8 @@ export async function handleToolCall(name, args = {}) {
       return {
         content: [{
           type: "text",
-          text: `In Kanal ${c.collab_id} (Workitem ${c.workitem}) als ${fromHuman ? "Mensch" : "Agent"} geschrieben.`,
+          text: `In Kanal ${c.collab_id} (Workitem ${c.workitem}) als ${fromHuman ? "Mensch" : "Agent"} geschrieben.`
+            + recipientLevels(c),
         }],
       };
     }
