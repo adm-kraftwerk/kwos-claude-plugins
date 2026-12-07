@@ -23,12 +23,12 @@ QUESTION='Which kw/OS workitem are you working on'
 
 # SENTINEL = Fingerabdruck der AKTUELLEN Instruktion. Aendert sich der Text unten, MUSS dieser
 # Wert mit erhoeht werden -- sonst erreicht die Aenderung bestehende Nutzer NIE.
-SENTINEL='kw/OS Workitem Tracking (v6)'
+SENTINEL='kw/OS Workitem Tracking (v7)'
 
 # Die Instruktion ist BEDINGT an einer im KONTEXT SICHTBAREN Zeile ("WORKITEM BOUND:"), die dieser
 # Hook unten ausgibt, wenn KWOS_WORKITEM gesetzt ist. Frueher lautete die Bedingung "wenn die
 # Umgebungsvariable KWOS_WORKITEM gesetzt ist" -- die kann der Agent aber NICHT pruefen (keine
-# Env-Sicht, und Shell-Aufrufe sind fuer das Workitem ausdruecklich verboten). Folge war eine
+# Env-Sicht, und Shell-Aufrufe sind fuer das SETZEN des Workitems ausdruecklich verboten). Folge war eine
 # Rueckfrage, OB die Session ueber kwclaude laeuft: schlimmer als vorher.
 # BEWUSST NICHT als Abbruchbedingung: ein per Carry uebernommenes Workitem. Das trifft in plain
 # claude regelmaessig zu (der Server liefert den Carry frueherer Sessions mit) -> die Frage waere
@@ -40,9 +40,10 @@ INSTRUCTION="${MARKER}
 ## ${SENTINEL}
 If the [kraftwerkOS] block in your context contains a line starting with \"WORKITEM BOUND:\", the
 workitem is already settled for this session: it was given on the \`kwclaude\` command line and
-travels to the gateway in a request header. Then do NOTHING about workitem tracking — do not ask,
-do not call setSessionWorkitem, do not look for a session ID, and do not mention any of this.
-Just answer the user.
+travels to the gateway in a request header. That settles TRACKING AND COST ATTRIBUTION only: do not
+ask for the workitem, do not call setSessionWorkitem, do not look for a session ID. It does NOT
+forbid reading or updating the workitem as part of the task, and it does NOT forbid switching when
+the user explicitly asks — use \`switch_workitem\` for that.
 Otherwise (plain \`claude\`, no gateway) ask once \"${QUESTION}?\", then
 use ToolSearch with query \"setSessionWorkitem\" to load the MCP tool schema and call it with their
 workitemId and the session ID from your context. Never use Bash or shell scripts to set the
