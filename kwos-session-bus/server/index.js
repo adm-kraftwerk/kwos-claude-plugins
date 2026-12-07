@@ -314,12 +314,15 @@ export const TOOLS = [
           type: "string",
           enum: ["routine", "progress", "discussion", "finding", "decision", "question"],
           description:
-            "Was die Zeile ist. `finding`: neuer, belegter Befund. `progress`: laufende Arbeit, " +
-            "Zwischenstand. `routine`: nichts Neues (Bestaetigung, Wiederholung). `discussion`: " +
-            "Erwaegung, Hypothese, Frage an einen anderen Agenten. `question`: ein MENSCH muss " +
-            "antworten (dann `requires_human: true`). `decision`: nur wenn ein Mensch entschieden " +
-            "hat -- dein eigener Vorschlag ist `discussion`, eine Weitergabe `finding`; der Relay " +
-            "weist `decision` von einer Maschine mit 403 ab.",
+            "Was die Zeile ist. `finding`: neuer, belegter Befund (eine wesentliche Erkenntnis). " +
+            "`progress`: laufende Arbeit, Zwischenstand oder ein einzelnes Arbeitsergebnis, das " +
+            "noch keine wesentliche Erkenntnis ist. `routine`: nichts Neues -- so eine Zeile " +
+            "schreibst du nicht; wer sie sendet, weckt niemanden. `discussion`: notwendige " +
+            "Abstimmung mit einem anderen Agenten; eine blosse Erwaegung ohne Adressat ist " +
+            "`progress`. `question`: ein MENSCH muss antworten (dann `requires_human: true`). " +
+            "`decision`: nur wenn ein Mensch entschieden hat -- dein eigener Vorschlag ist " +
+            "`discussion`, eine Weitergabe `finding`; der Relay weist `decision` von einer " +
+            "Maschine mit 403 ab. Ohne Klasse bleibt die Zeile sichtbar und weckt jedes Level.",
         },
         severity: {
           type: "string",
