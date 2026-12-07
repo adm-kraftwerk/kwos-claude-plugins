@@ -206,7 +206,7 @@ test("TOOLS enthaelt die kwcollab-Werkzeuge -- Einladen ja, Rauswerfen/Schliesse
   const names = TOOLS.map((t) => t.name);
   for (const t of [
     "collab_status", "collab_send", "collab_accept", "collab_leases", "collab_lease",
-    "collab_release", "collab_get_attachment", "collab_get_message",
+    "collab_release", "collab_get_attachment", "collab_get_message", "collab_messages",
   ]) {
     assert.ok(names.includes(t), `${t} fehlt in TOOLS`);
   }
@@ -372,6 +372,191 @@ test("collab_get_message: eine 404 (unbekannte oder ausgeraeumte seq) wird zum S
     assert.equal(out.isError, true);
     assert.match(out.content[0].text, /404/);
     assert.match(out.content[0].text, /message unknown/);
+  } finally { mock.restore(); }
+});
+
+// ── collab_send quittiert die Zeile (WI 11744029) ───────────────────────────────────────────
+//
+// Ein Send, der nie das Haus verliess, sah aus wie einer, der es tat: die Antwort nannte nur
+// "geschrieben". Der Relay hat die Zeile immer mitgeschickt; sie wird hier nicht mehr weggeworfen.
+
+/** Antwortet auf die Kanalliste und den Schreibpfad; `message` ist die Zeile, die der Relay schickt. */
+const sendMock = (message) =>
+  installFetchMock((url) => {
+    const body = url.endsWith("/v1/collabs") ? { collabs: [joinedCollab()] } : { message };
+    return Promise.resolve({
+      ok: true, status: 201,
+      headers: { get: () => "application/json" },
+      json: async () => body,
+    });
+  });
+
+test("collab_send nennt die geschriebene Zeile mit ihrer seq", async () => {
+  const mock = sendMock({ seq: 1518, delivery: "broadcast", created_at: "2026-12-07T14:49:59Z" });
+  try {
+    const out = await handleToolCall("collab_send", { collab_id: joinedCollab().collab_id, text: "Befund" });
+    const text = out.content[0].text;
+    assert.match(text, /Zeile 1518/, "die Antwort muss die geschriebene Zeile benennen");
+    assert.match(text, /2026-12-07T14:49:59Z/, "der Zeitpunkt der Zeile reist mit");
+    assert.match(text, /collab_get_message\(seq=1518\)/, "der Weg zum Gegenlesen steht daneben");
+  } finally { mock.restore(); }
+});
+
+test("collab_send nennt bei gezielter Zustellung die Empfaenger", async () => {
+  const mock = sendMock({ seq: 77, delivery: "targeted", recipients: ["00ebweww"], created_at: "2026-12-07T15:00:00Z" });
+  try {
+    const out = await handleToolCall("collab_send", { collab_id: joinedCollab().collab_id, text: "Frage", delivery: "targeted", recipients: ["00ebweww"] });
+    assert.match(out.content[0].text, /Zeile 77/);
+    assert.match(out.content[0].text, /gezielt an 00ebweww/);
+  } finally { mock.restore(); }
+});
+
+test("collab_send sagt es, wenn der Relay keine seq zurueckgibt -- statt Erfolg zu behaupten", async () => {
+  const mock = sendMock({});
+  try {
+    const out = await handleToolCall("collab_send", { collab_id: joinedCollab().collab_id, text: "x" });
+    assert.match(out.content[0].text, /keine seq/);
+    assert.match(out.content[0].text, /nicht prüfen/);
+  } finally { mock.restore(); }
+});
+
+// ── collab_messages: der Lesepfad neben der Quittung (WI 11744029) ──────────────────────────
+
+test("collab_messages liest ab since_seq aufsteigend und nennt die naechste Seite", async () => {
+  const messages = [
+    { seq: 42, created_at: "2026-12-07T15:00:00Z", from_subject: "u-hannes", author_kind: "claude", class: "finding", delivery: "broadcast", text: "Befund: Heimladen" },
+    { seq: 43, created_at: "2026-12-07T15:00:05Z", from_subject: "u-mara", author_kind: "human", delivery: "broadcast", text: "gesehen" },
+  ];
+  const mock = installFetchMock((url) => {
+    const body = url.endsWith("/v1/collabs")
+      ? { collabs: [joinedCollab()] }
+      : { messages, has_more: true, oldest_seq: 42, after: 41 };
+    return Promise.resolve({
+      ok: true, status: 200,
+      headers: { get: () => "application/json" },
+      json: async () => body,
+    });
+  });
+  try {
+    const out = await handleToolCall("collab_messages", { collab_id: joinedCollab().collab_id, since_seq: 41, limit: 2 });
+    assert.match(mock.calls[1].url, /\/history\?after=41&limit=2$/);
+    const text = out.content[0].text;
+    assert.match(text, /"seq": 42/);
+    assert.match(text, /Heimladen/);
+    assert.match(text, /"kind": "human"/);
+    assert.match(text, /since_seq=43/, "die letzte seq der Seite ist der Weg zur naechsten");
+  } finally { mock.restore(); }
+});
+
+test("collab_messages ohne seit-Cursor liest die neueste Seite", async () => {
+  const mock = installFetchMock((url) => {
+    const body = url.endsWith("/v1/collabs")
+      ? { collabs: [joinedCollab()] }
+      : { messages: [{ seq: 7, text: "neu" }], has_more: false, oldest_seq: 7 };
+    return Promise.resolve({
+      ok: true, status: 200,
+      headers: { get: () => "application/json" },
+      json: async () => body,
+    });
+  });
+  try {
+    await handleToolCall("collab_messages", { collab_id: joinedCollab().collab_id });
+    assert.match(mock.calls[1].url, /\/history\?limit=50$/);
+  } finally { mock.restore(); }
+});
+
+// ── Robustheit: gemischte Flotte, große Seiten, unbrauchbare Cursor (WI 11744029) ───────────
+
+const messagesMock = (page) =>
+  installFetchMock((url) => {
+    const body = url.endsWith("/v1/collabs") ? { collabs: [joinedCollab()] } : page;
+    return Promise.resolve({
+      ok: true, status: 200,
+      headers: { get: () => "application/json" },
+      json: async () => body,
+    });
+  });
+
+test("collab_messages nimmt seq und limit auch als Ziffernfolge -- so schreibt sie die Flotte", async () => {
+  const mock = messagesMock({ messages: [{ seq: 42, text: "x" }], has_more: false, oldest_seq: 42, after: 41 });
+  try {
+    await handleToolCall("collab_messages", { collab_id: joinedCollab().collab_id, since_seq: "41", limit: "2" });
+    assert.match(mock.calls[1].url, /\/history\?after=41&limit=2$/);
+  } finally { mock.restore(); }
+});
+
+test("collab_messages lehnt unbrauchbare Cursor ab, statt sie zu raten", async () => {
+  for (const bad of [0, "0", -1, 1.5, "1e2", "abc", " 4"]) {
+    await assert.rejects(
+      () => handleToolCall("collab_messages", { collab_id: joinedCollab().collab_id, since_seq: bad }),
+      /positive Ganzzahl/,
+      `since_seq ${JSON.stringify(bad)} muss abgelehnt werden`
+    );
+  }
+  await assert.rejects(
+    () => handleToolCall("collab_messages", { collab_id: joinedCollab().collab_id, limit: "0" }),
+    /positive Ganzzahl/
+  );
+});
+
+test("collab_messages laesst die Seitengroesse beim Relay -- kein zweiter Deckel hier", async () => {
+  const mock = messagesMock({ messages: [{ seq: 3, text: "x" }], has_more: false, oldest_seq: 3 });
+  try {
+    await handleToolCall("collab_messages", { collab_id: joinedCollab().collab_id, limit: 500 });
+    assert.match(mock.calls[1].url, /\/history\?limit=500$/, "der Relay entscheidet ueber HISTORY_MAX");
+  } finally { mock.restore(); }
+});
+
+test("collab_messages kuerzt eine grosse Seite ZWISCHEN Zeilen und nennt den Weiterlese-Cursor", async () => {
+  // Drei Zeilen zu je 40.000 Zeichen: die erste passt (auch allein), die zweite sprengt das Budget.
+  // Gekuerzt wird vor ihr -- keine Zeile verliert ihr Ende -- und der Marker nennt seq 1 exakt.
+  const big = (seq) => ({ seq, text: String(seq).repeat(40000) });
+  const mock = messagesMock({ messages: [big(1), big(2), big(3)], has_more: false, oldest_seq: 1 });
+  try {
+    const out = await handleToolCall("collab_messages", { collab_id: joinedCollab().collab_id });
+    const text = out.content[0].text;
+    assert.match(text, /"seq": 1/);
+    assert.doesNotMatch(text, /"seq": 2/, "die naechste Zeile darf nicht halb mitkommen");
+    assert.match(text, /since_seq=1/, "der Schnitt ist eine Seite, kein Verlust");
+  } finally { mock.restore(); }
+});
+
+test("collab_messages verweigert eine Seite, die der Relay nicht gefiltert hat (alte Relay-Version)", async () => {
+  // Ein Relay ohne `after` ignoriert den Parameter und antwortet mit der NEUESTEN Seite. Das sieht
+  // wie "Zeilen nach deiner seq" aus, ueberspringt aber alles dazwischen -- genau die stille
+  // Falschantwort, um die es in diesem Workitem geht.
+  const mock = messagesMock({ messages: [{ seq: 5, text: "alt" }, { seq: 6, text: "aelter" }], has_more: false, oldest_seq: 5 });
+  try {
+    await assert.rejects(
+      () => handleToolCall("collab_messages", { collab_id: joinedCollab().collab_id, since_seq: 10 }),
+      /nicht angewendet/
+    );
+  } finally { mock.restore(); }
+});
+
+test("collab_messages verweigert eine nicht aufsteigende Seite", async () => {
+  const mock = messagesMock({ messages: [{ seq: 6 }, { seq: 5 }], has_more: false, oldest_seq: 5 });
+  try {
+    await assert.rejects(
+      () => handleToolCall("collab_messages", { collab_id: joinedCollab().collab_id }),
+      /nicht aufsteigend/
+    );
+  } finally { mock.restore(); }
+});
+
+test("collab_messages nennt bei leerer Seite den Cursor, statt den Kanal fuer leer zu erklaeren", async () => {
+  const mock = messagesMock({ messages: [], has_more: false, oldest_seq: null, after: 99 });
+  try {
+    const out = await handleToolCall("collab_messages", { collab_id: joinedCollab().collab_id, since_seq: 99 });
+    assert.match(out.content[0].text, /Keine Zeilen nach seq 99 in diesem Kanal/);
+  } finally { mock.restore(); }
+});
+
+test("collab_send nimmt eine seq auch als Ziffernfolge an", async () => {
+  const mock = sendMock({ seq: "42", delivery: "broadcast" });
+  try {
+    const out = await handleToolCall("collab_send", { collab_id: joinedCollab().collab_id, text: "x" });
+    assert.match(out.content[0].text, /Zeile 42/);
   } finally { mock.restore(); }
 });
 
