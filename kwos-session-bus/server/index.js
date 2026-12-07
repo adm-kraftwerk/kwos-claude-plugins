@@ -436,6 +436,30 @@ export const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "collab_messages",
+    description:
+      "Liest die Zeilen des kwcollab-Kanals aus dem Relay -- was tatsächlich dort steht, " +
+      "aufsteigend nach seq. Ohne `since_seq` die neuesten Zeilen; mit `since_seq` die Zeilen " +
+      "DANACH (z. B. die seq aus der Antwort von collab_send, um die eigene Sendung gegen den " +
+      "Kanal zu prüfen). Jede Zeile nennt seq, Zeit, Absender, Art, Zustellung und den vollen " +
+      "Text -- anders als die bei 500 Zeichen gekappte Monitor-Zeile.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        collab_id: { type: "string", description: "Nur nötig, wenn diese Session in mehreren Kanälen ist" },
+        since_seq: {
+          type: "integer",
+          description: "Nur Zeilen mit seq größer als dieser Wert, aufsteigend",
+        },
+        limit: {
+          type: "integer",
+          description: "Höchstens so viele Zeilen; der Relay deckelt bei 200 (Vorgabe 50)",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
   // Code exchange (WI 11517979): own file.
   ...CODE_TOOLS,
   // The bot's memory (WI 11605710): own file, one tool.
@@ -759,10 +783,31 @@ export async function handleToolCall(name, args = {}) {
         }
         throw e;
       }
+      // THE RECEIPT NAMES THE LINE (WI 11744029). The sentence used to say only "written" -- a send
+      // that never left the session looked exactly like one that did, and an agent that believed it
+      // had sent an analysis invented an explanation for its absence. The relay answered the whole
+      // line all along (`{ message }`); this only stopped throwing it away. A missing seq is said
+      // out loud instead of papered over: then the send cannot be checked, and that is a fact the
+      // caller has to know.
+      const written = sent?.message && typeof sent.message === "object" ? sent.message : {};
+      const seq = Number(written.seq);
+      const line = Number.isSafeInteger(seq) && seq > 0 ? seq : null;
+      const recipients = Array.isArray(written.recipients)
+        ? written.recipients.filter((r) => typeof r === "string" && r.trim() !== "")
+        : [];
+      const wentTo = written.delivery === "targeted"
+        ? `, gezielt an ${recipients.length ? recipients.join(", ") : "unbekannte Empfänger"}`
+        : "";
+      const clock = typeof written.created_at === "string" && written.created_at
+        ? ` (${written.created_at})`
+        : "";
+      const receipt = line === null
+        ? " Der Relay hat keine seq zurückgegeben -- ob die Zeile angekommen ist, lässt sich so nicht prüfen."
+        : `, Zeile ${line}${wentTo}${clock} -- mit collab_get_message(seq=${line}) gegenlesbar.`;
       return {
         content: [{
           type: "text",
-          text: `In Kanal ${c.collab_id} (Workitem ${c.workitem}) als ${fromHuman ? "Mensch" : "Agent"} geschrieben.`,
+          text: `In Kanal ${c.collab_id} (Workitem ${c.workitem}) als ${fromHuman ? "Mensch" : "Agent"} geschrieben${receipt}`,
         }],
       };
     }
@@ -830,6 +875,50 @@ export async function handleToolCall(name, args = {}) {
         ? `\n[Anhang angekündigt, attachment_id=${msg.attachment_id} -- mit collab_get_attachment abrufbar]`
         : "";
       return { content: [{ type: "text", text: `${msg.text ?? ""}${hint}` }] };
+    }
+    case "collab_messages": {
+      // THE READ PATH BESIDE THE RECEIPT (WI 11744029). `collab_send` names the seq it wrote; this
+      // door answers what the channel really holds from there on. Same channel resolution as every
+      // collab tool: a seq is a number WITHIN a channel.
+      const c = await collab.resolveCollab(args.collab_id);
+      // A line number is positive (the relay reads the cursor by the same rule as `:seq`), so 0 is
+      // not "from the beginning" -- it is not a line, and the newest page is what you get without a
+      // cursor.
+      const sinceSeq = args.since_seq === undefined || args.since_seq === null ? null : args.since_seq;
+      if (sinceSeq !== null && (!Number.isInteger(sinceSeq) || sinceSeq < 1)) {
+        throw new Error(`collab_messages: since_seq muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(sinceSeq)}).`);
+      }
+      const limit = args.limit === undefined || args.limit === null ? 50 : args.limit;
+      if (!Number.isInteger(limit) || limit < 1) {
+        throw new Error(`collab_messages: limit muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(limit)}).`);
+      }
+      const page = await collab.listCollabMessages(c.collab_id, { sinceSeq, limit: Math.min(limit, 200) });
+      if (page.messages.length === 0) {
+        return {
+          content: [{
+            type: "text",
+            text: `Keine Zeilen${sinceSeq === null ? "" : ` nach seq ${sinceSeq}`} in diesem Kanal.`,
+          }],
+        };
+      }
+      // Only what a reader needs, not the whole wire row: the thread, the reactions and the file
+      // cards of a line live in the surfaces, and dumping them here would bury the seq and the
+      // text.
+      const rows = page.messages.map((m) => ({
+        seq: m.seq,
+        at: m.created_at ?? null,
+        from: m.from_subject ?? null,
+        kind: m.author_kind ?? null,
+        class: m.class ?? null,
+        delivery: m.delivery ?? null,
+        recipients: m.recipients ?? null,
+        summary: m.summary ?? null,
+        attachment_id: m.attachment_id ?? null,
+        text: m.text ?? "",
+      }));
+      const last = rows[rows.length - 1]?.seq;
+      const more = page.has_more ? `\n[weitere Zeilen vorhanden -- mit since_seq=${last} weiterlesen]` : "";
+      return { content: [{ type: "text", text: `${JSON.stringify(rows, null, 2)}${more}` }] };
     }
     default:
       throw new Error(`Unbekanntes Tool: ${name}`);

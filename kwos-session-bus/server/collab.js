@@ -403,6 +403,29 @@ export async function getCollabMessage(collabId, seq) {
   return data?.message ?? data ?? {};
 }
 
+/**
+ * GET /v1/collabs/{id}/history -- the channel's stored lines (WI 11744029).
+ *
+ * The read path behind the send receipt: `collab_send` names the seq it wrote, and this pages
+ * FORWARD from it (`?after=`) so a session can see what the channel actually holds -- the check a
+ * receipt alone cannot give. Without `sinceSeq` it is the newest page.
+ *
+ * The relay owns the window: it caps a page at 200 lines and answers `{ messages, has_more,
+ * oldest_seq }` in ascending order. Nothing is re-ordered, re-cut or invented here.
+ */
+export async function listCollabMessages(collabId, { sinceSeq = null, limit = null } = {}) {
+  const query = [];
+  if (sinceSeq !== null) query.push(`after=${encodeURIComponent(sinceSeq)}`);
+  if (limit !== null) query.push(`limit=${encodeURIComponent(limit)}`);
+  const suffix = query.length ? `?${query.join("&")}` : "";
+  const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/history${suffix}`);
+  return {
+    messages: Array.isArray(data?.messages) ? data.messages : [],
+    has_more: data?.has_more === true,
+    oldest_seq: data?.oldest_seq ?? null,
+  };
+}
+
 /** GET /v1/collabs/{id}/leases -- who holds which section right now. */
 export async function listLeases(collabId) {
   const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/leases`);

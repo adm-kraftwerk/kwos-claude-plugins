@@ -16506,6 +16506,18 @@ async function getCollabMessage(collabId, seq) {
   const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/messages/${encodeURIComponent(seq)}`);
   return data?.message ?? data ?? {};
 }
+async function listCollabMessages(collabId, { sinceSeq = null, limit = null } = {}) {
+  const query = [];
+  if (sinceSeq !== null) query.push(`after=${encodeURIComponent(sinceSeq)}`);
+  if (limit !== null) query.push(`limit=${encodeURIComponent(limit)}`);
+  const suffix = query.length ? `?${query.join("&")}` : "";
+  const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/history${suffix}`);
+  return {
+    messages: Array.isArray(data?.messages) ? data.messages : [],
+    has_more: data?.has_more === true,
+    oldest_seq: data?.oldest_seq ?? null
+  };
+}
 async function listLeases(collabId) {
   const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/leases`);
   return Array.isArray(data?.leases) ? data.leases : [];
@@ -18236,6 +18248,25 @@ var TOOLS = [
       additionalProperties: false
     }
   },
+  {
+    name: "collab_messages",
+    description: "Liest die Zeilen des kwcollab-Kanals aus dem Relay -- was tats\xE4chlich dort steht, aufsteigend nach seq. Ohne `since_seq` die neuesten Zeilen; mit `since_seq` die Zeilen DANACH (z. B. die seq aus der Antwort von collab_send, um die eigene Sendung gegen den Kanal zu pr\xFCfen). Jede Zeile nennt seq, Zeit, Absender, Art, Zustellung und den vollen Text -- anders als die bei 500 Zeichen gekappte Monitor-Zeile.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        collab_id: { type: "string", description: "Nur n\xF6tig, wenn diese Session in mehreren Kan\xE4len ist" },
+        since_seq: {
+          type: "integer",
+          description: "Nur Zeilen mit seq gr\xF6\xDFer als dieser Wert, aufsteigend"
+        },
+        limit: {
+          type: "integer",
+          description: "H\xF6chstens so viele Zeilen; der Relay deckelt bei 200 (Vorgabe 50)"
+        }
+      },
+      additionalProperties: false
+    }
+  },
   // Code exchange (WI 11517979): own file.
   ...CODE_TOOLS,
   // The bot's memory (WI 11605710): own file, one tool.
@@ -18448,10 +18479,17 @@ async function handleToolCall(name, args = {}) {
         }
         throw e;
       }
+      const written = sent2?.message && typeof sent2.message === "object" ? sent2.message : {};
+      const seq = Number(written.seq);
+      const line = Number.isSafeInteger(seq) && seq > 0 ? seq : null;
+      const recipients = Array.isArray(written.recipients) ? written.recipients.filter((r) => typeof r === "string" && r.trim() !== "") : [];
+      const wentTo = written.delivery === "targeted" ? `, gezielt an ${recipients.length ? recipients.join(", ") : "unbekannte Empf\xE4nger"}` : "";
+      const clock = typeof written.created_at === "string" && written.created_at ? ` (${written.created_at})` : "";
+      const receipt = line === null ? " Der Relay hat keine seq zur\xFCckgegeben -- ob die Zeile angekommen ist, l\xE4sst sich so nicht pr\xFCfen." : `, Zeile ${line}${wentTo}${clock} -- mit collab_get_message(seq=${line}) gegenlesbar.`;
       return {
         content: [{
           type: "text",
-          text: `In Kanal ${c.collab_id} (Workitem ${c.workitem}) als ${fromHuman ? "Mensch" : "Agent"} geschrieben.`
+          text: `In Kanal ${c.collab_id} (Workitem ${c.workitem}) als ${fromHuman ? "Mensch" : "Agent"} geschrieben${receipt}`
         }]
       };
     }
@@ -18504,6 +18542,42 @@ ${data}`
       const hint = msg.attachment_id ? `
 [Anhang angek\xFCndigt, attachment_id=${msg.attachment_id} -- mit collab_get_attachment abrufbar]` : "";
       return { content: [{ type: "text", text: `${msg.text ?? ""}${hint}` }] };
+    }
+    case "collab_messages": {
+      const c = await resolveCollab(args.collab_id);
+      const sinceSeq = args.since_seq === void 0 || args.since_seq === null ? null : args.since_seq;
+      if (sinceSeq !== null && (!Number.isInteger(sinceSeq) || sinceSeq < 1)) {
+        throw new Error(`collab_messages: since_seq muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(sinceSeq)}).`);
+      }
+      const limit = args.limit === void 0 || args.limit === null ? 50 : args.limit;
+      if (!Number.isInteger(limit) || limit < 1) {
+        throw new Error(`collab_messages: limit muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(limit)}).`);
+      }
+      const page = await listCollabMessages(c.collab_id, { sinceSeq, limit: Math.min(limit, 200) });
+      if (page.messages.length === 0) {
+        return {
+          content: [{
+            type: "text",
+            text: `Keine Zeilen${sinceSeq === null ? "" : ` nach seq ${sinceSeq}`} in diesem Kanal.`
+          }]
+        };
+      }
+      const rows = page.messages.map((m) => ({
+        seq: m.seq,
+        at: m.created_at ?? null,
+        from: m.from_subject ?? null,
+        kind: m.author_kind ?? null,
+        class: m.class ?? null,
+        delivery: m.delivery ?? null,
+        recipients: m.recipients ?? null,
+        summary: m.summary ?? null,
+        attachment_id: m.attachment_id ?? null,
+        text: m.text ?? ""
+      }));
+      const last = rows[rows.length - 1]?.seq;
+      const more = page.has_more ? `
+[weitere Zeilen vorhanden -- mit since_seq=${last} weiterlesen]` : "";
+      return { content: [{ type: "text", text: `${JSON.stringify(rows, null, 2)}${more}` }] };
     }
     default:
       throw new Error(`Unbekanntes Tool: ${name}`);

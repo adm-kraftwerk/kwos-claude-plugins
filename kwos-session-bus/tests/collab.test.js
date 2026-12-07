@@ -130,6 +130,30 @@ test("sendCollabMessage: schickt als claude MIT der eigenen session_id", async (
   } finally { mock.restore(); }
 });
 
+test("listCollabMessages: since_seq wird zum Vorwaerts-Cursor, limit bleibt begrenzt", async () => {
+  // WI 11744029: der Lesepfad neben der Quittung. Der Cursor heisst auf dem Draht `after` -- ein
+  // `since` waere eine zweite Schreibweise derselben Frage.
+  const mock = installFetchMock(() =>
+    jsonResponse({ messages: [{ seq: 5 }, { seq: 6 }], has_more: false, oldest_seq: 5 })
+  );
+  try {
+    const page = await collab.listCollabMessages("7f3a1b2c-9d4e-4f5a-8b6c-7d8e9f0a1b2c", { sinceSeq: 4, limit: 20 });
+    assert.match(mock.calls[0].url, /\/v1\/collabs\/7f3a1b2c-9d4e-4f5a-8b6c-7d8e9f0a1b2c\/history\?after=4&limit=20$/);
+    assert.deepEqual(page.messages.map((m) => m.seq), [5, 6]);
+    assert.equal(page.has_more, false);
+    assert.equal(page.oldest_seq, 5);
+  } finally { mock.restore(); }
+});
+
+test("listCollabMessages: ohne Cursor fragt sie die neueste Seite, ohne erfundene Parameter", async () => {
+  const mock = installFetchMock(() => jsonResponse({ messages: [], has_more: false, oldest_seq: null }));
+  try {
+    const page = await collab.listCollabMessages("7f3a1b2c-9d4e-4f5a-8b6c-7d8e9f0a1b2c");
+    assert.match(mock.calls[0].url, /\/history$/);
+    assert.deepEqual(page.messages, []);
+  } finally { mock.restore(); }
+});
+
 test("clampSummary: was der Relay nicht annimmt, kostet die Kurzform und nie die Nachricht", () => {
   // Ein Modell schreibt zwei Saetze oder einen sehr langen: der Relay wuerde mit 400 antworten, und
   // die GANZE Nachricht fiele mit. Also wird hier gefaltet, was nicht als eine Zeile durchgeht.
