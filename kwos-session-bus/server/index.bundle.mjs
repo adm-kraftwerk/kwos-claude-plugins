@@ -16512,8 +16512,25 @@ async function listCollabMessages(collabId, { sinceSeq = null, limit = null } = 
   if (limit !== null) query.push(`limit=${encodeURIComponent(limit)}`);
   const suffix = query.length ? `?${query.join("&")}` : "";
   const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/history${suffix}`);
+  const messages = Array.isArray(data?.messages) ? data.messages : [];
+  const seqs = messages.map((m) => Number(m?.seq));
+  if (sinceSeq !== null && Number(data?.after) !== sinceSeq) {
+    throw new Error(
+      `Der Relay hat den since_seq-Cursor nicht angewendet (\xE4ltere Relay-Version?) -- seine Antwort nennt nicht after=${sinceSeq}. Die Seite w\xE4re die neueste statt der Zeilen danach; nichts davon wird ausgegeben. Entweder das Relay zuerst ausrollen oder ohne since_seq die neueste Seite holen.`
+    );
+  }
+  if (!seqs.every((s, i) => Number.isSafeInteger(s) && s > 0 && (i === 0 || s > seqs[i - 1]))) {
+    throw new Error(
+      "Der Relay hat die Kanal-Zeilen nicht aufsteigend nach seq geliefert -- die Antwort ist nicht die angeforderte Seite. Nichts davon wird ausgegeben."
+    );
+  }
+  if (sinceSeq !== null && seqs.length > 0 && seqs[0] <= sinceSeq) {
+    throw new Error(
+      `Der Relay hat den since_seq-Cursor nicht angewendet -- die Antwort enthaelt Zeilen bis seq ${seqs[0]} statt nur Zeilen nach ${sinceSeq}. Nichts davon wird ausgegeben.`
+    );
+  }
   return {
-    messages: Array.isArray(data?.messages) ? data.messages : [],
+    messages,
     has_more: data?.has_more === true,
     oldest_seq: data?.oldest_seq ?? null
   };
@@ -17942,6 +17959,15 @@ async function handleSourcesTool(name, args = {}) {
 }
 
 // server/index.js
+var COLLAB_MESSAGES_CHAR_BUDGET = 6e4;
+function positiveIntegerOf(raw) {
+  if (typeof raw === "number") return Number.isSafeInteger(raw) && raw > 0 ? raw : Number.NaN;
+  if (typeof raw === "string" && /^\d+$/.test(raw)) {
+    const n = Number(raw);
+    return Number.isSafeInteger(n) && n > 0 ? n : Number.NaN;
+  }
+  return Number.NaN;
+}
 var TOOLS = [
   {
     name: "list_sessions",
@@ -18250,7 +18276,7 @@ var TOOLS = [
   },
   {
     name: "collab_messages",
-    description: "Liest die Zeilen des kwcollab-Kanals aus dem Relay -- was tats\xE4chlich dort steht, aufsteigend nach seq. Ohne `since_seq` die neuesten Zeilen; mit `since_seq` die Zeilen DANACH (z. B. die seq aus der Antwort von collab_send, um die eigene Sendung gegen den Kanal zu pr\xFCfen). Jede Zeile nennt seq, Zeit, Absender, Art, Zustellung und den vollen Text -- anders als die bei 500 Zeichen gekappte Monitor-Zeile.",
+    description: "Liest die Zeilen des kwcollab-Kanals aus dem Relay -- was tats\xE4chlich dort steht, aufsteigend nach seq. Ohne `since_seq` die neuesten Zeilen; mit `since_seq` die Zeilen DANACH (z. B. die seq aus der Antwort von collab_send, um die eigene Sendung gegen den Kanal zu pr\xFCfen). Jede Zeile nennt seq, Zeit, Absender, Art, Zustellung und den vollen Text -- anders als die bei 500 Zeichen gekappte Monitor-Zeile. Sehr gro\xDFe Seiten werden zwischen zwei Zeilen gek\xFCrzt; der Hinweis nennt die since_seq zum Weiterlesen.",
     inputSchema: {
       type: "object",
       properties: {
@@ -18544,16 +18570,18 @@ ${data}`
       return { content: [{ type: "text", text: `${msg.text ?? ""}${hint}` }] };
     }
     case "collab_messages": {
+      const rawSince = args.since_seq;
+      const sinceSeq = rawSince === void 0 || rawSince === null || rawSince === "" ? null : positiveIntegerOf(rawSince);
+      if (sinceSeq !== null && Number.isNaN(sinceSeq)) {
+        throw new Error(`collab_messages: since_seq muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(rawSince)}).`);
+      }
+      const rawLimit = args.limit;
+      const limit = rawLimit === void 0 || rawLimit === null || rawLimit === "" ? 50 : positiveIntegerOf(rawLimit);
+      if (Number.isNaN(limit)) {
+        throw new Error(`collab_messages: limit muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(rawLimit)}).`);
+      }
       const c = await resolveCollab(args.collab_id);
-      const sinceSeq = args.since_seq === void 0 || args.since_seq === null ? null : args.since_seq;
-      if (sinceSeq !== null && (!Number.isInteger(sinceSeq) || sinceSeq < 1)) {
-        throw new Error(`collab_messages: since_seq muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(sinceSeq)}).`);
-      }
-      const limit = args.limit === void 0 || args.limit === null ? 50 : args.limit;
-      if (!Number.isInteger(limit) || limit < 1) {
-        throw new Error(`collab_messages: limit muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(limit)}).`);
-      }
-      const page = await listCollabMessages(c.collab_id, { sinceSeq, limit: Math.min(limit, 200) });
+      const page = await listCollabMessages(c.collab_id, { sinceSeq, limit });
       if (page.messages.length === 0) {
         return {
           content: [{
@@ -18562,20 +18590,32 @@ ${data}`
           }]
         };
       }
-      const rows = page.messages.map((m) => ({
-        seq: m.seq,
-        at: m.created_at ?? null,
-        from: m.from_subject ?? null,
-        kind: m.author_kind ?? null,
-        class: m.class ?? null,
-        delivery: m.delivery ?? null,
-        recipients: m.recipients ?? null,
-        summary: m.summary ?? null,
-        attachment_id: m.attachment_id ?? null,
-        text: m.text ?? ""
-      }));
+      const rows = [];
+      let used = 0;
+      let cut = false;
+      for (const m of page.messages) {
+        const row = {
+          seq: m.seq,
+          at: m.created_at ?? null,
+          from: m.from_subject ?? null,
+          kind: m.author_kind ?? null,
+          class: m.class ?? null,
+          delivery: m.delivery ?? null,
+          recipients: m.recipients ?? null,
+          summary: m.summary ?? null,
+          attachment_id: m.attachment_id ?? null,
+          text: m.text ?? ""
+        };
+        const size = JSON.stringify(row).length + 2;
+        if (rows.length > 0 && used + size > COLLAB_MESSAGES_CHAR_BUDGET) {
+          cut = true;
+          break;
+        }
+        rows.push(row);
+        used += size;
+      }
       const last = rows[rows.length - 1]?.seq;
-      const more = page.has_more ? `
+      const more = page.has_more || cut ? `
 [weitere Zeilen vorhanden -- mit since_seq=${last} weiterlesen]` : "";
       return { content: [{ type: "text", text: `${JSON.stringify(rows, null, 2)}${more}` }] };
     }
@@ -18639,6 +18679,7 @@ if (isMainModule(import.meta.url)) {
   });
 }
 export {
+  COLLAB_MESSAGES_CHAR_BUDGET,
   REMOTE_ONLY_TOOLS,
   SERVER_INFO,
   TOOLS,

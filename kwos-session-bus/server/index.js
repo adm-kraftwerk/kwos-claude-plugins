@@ -10,6 +10,32 @@ import { CODE_TOOLS, CODE_TOOL_NAMES, handleCodeTool } from "./codeTools.js";
 import { BOT_MEMORY_TOOLS, BOT_MEMORY_TOOL_NAMES, handleBotMemoryTool } from "./botMemory.js";
 import { SOURCES_TOOLS, SOURCES_TOOL_NAMES, handleSourcesTool } from "./sourcesTools.js";
 
+/**
+ * How much channel text ONE `collab_messages` answer may carry (WI 11744029).
+ *
+ * The relay's page is bounded in LINES (200), not in bytes: 200 lines at the 8000-character text
+ * cap are 1.6 MB, and a tool result goes into the model's context. The page is therefore cut at a
+ * character budget -- BEFORE a line, never inside one, so nothing silently loses its end. The
+ * continuation marker names the exact `since_seq`, so the next page is precise, and a single
+ * oversized line is still delivered whole (otherwise its seq would never advance).
+ */
+export const COLLAB_MESSAGES_CHAR_BUDGET = 60000;
+
+/**
+ * A positive line/count number, read the way the fleet writes it: a number, or a digits-only
+ * string (`"41"`). The relay reads its cursors with the same rule (`lib.js::seqOf`), so a value it
+ * would accept must not be refused here -- and `1e2`, `0x10` or `+3` are not line numbers.
+ * Returns NaN for anything else, so the caller can tell "absent" from "present and unreadable".
+ */
+function positiveIntegerOf(raw) {
+  if (typeof raw === "number") return Number.isSafeInteger(raw) && raw > 0 ? raw : Number.NaN;
+  if (typeof raw === "string" && /^\d+$/.test(raw)) {
+    const n = Number(raw);
+    return Number.isSafeInteger(n) && n > 0 ? n : Number.NaN;
+  }
+  return Number.NaN;
+}
+
 export const TOOLS = [
   {
     name: "list_sessions",
@@ -443,7 +469,8 @@ export const TOOLS = [
       "aufsteigend nach seq. Ohne `since_seq` die neuesten Zeilen; mit `since_seq` die Zeilen " +
       "DANACH (z. B. die seq aus der Antwort von collab_send, um die eigene Sendung gegen den " +
       "Kanal zu prüfen). Jede Zeile nennt seq, Zeit, Absender, Art, Zustellung und den vollen " +
-      "Text -- anders als die bei 500 Zeichen gekappte Monitor-Zeile.",
+      "Text -- anders als die bei 500 Zeichen gekappte Monitor-Zeile. Sehr große Seiten werden " +
+      "zwischen zwei Zeilen gekürzt; der Hinweis nennt die since_seq zum Weiterlesen.",
     inputSchema: {
       type: "object",
       properties: {
@@ -880,19 +907,30 @@ export async function handleToolCall(name, args = {}) {
       // THE READ PATH BESIDE THE RECEIPT (WI 11744029). `collab_send` names the seq it wrote; this
       // door answers what the channel really holds from there on. Same channel resolution as every
       // collab tool: a seq is a number WITHIN a channel.
+      //
+      // THE ARGUMENTS ARE READ BEFORE THE CHANNEL IS: a typo in `since_seq` must not cost a relay
+      // round trip, and the answer to it must not depend on whether the relay is reachable.
+      // A line number is positive, and a mixed fleet writes it as a number or as digits (the relay
+      // reads its cursors the same way). 0 is not "from the beginning" -- it is not a line; without
+      // a cursor you get the newest page.
+      const rawSince = args.since_seq;
+      const sinceSeq = rawSince === undefined || rawSince === null || rawSince === ""
+        ? null
+        : positiveIntegerOf(rawSince);
+      if (sinceSeq !== null && Number.isNaN(sinceSeq)) {
+        throw new Error(`collab_messages: since_seq muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(rawSince)}).`);
+      }
+      const rawLimit = args.limit;
+      const limit = rawLimit === undefined || rawLimit === null || rawLimit === ""
+        ? 50
+        : positiveIntegerOf(rawLimit);
+      if (Number.isNaN(limit)) {
+        throw new Error(`collab_messages: limit muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(rawLimit)}).`);
+      }
       const c = await collab.resolveCollab(args.collab_id);
-      // A line number is positive (the relay reads the cursor by the same rule as `:seq`), so 0 is
-      // not "from the beginning" -- it is not a line, and the newest page is what you get without a
-      // cursor.
-      const sinceSeq = args.since_seq === undefined || args.since_seq === null ? null : args.since_seq;
-      if (sinceSeq !== null && (!Number.isInteger(sinceSeq) || sinceSeq < 1)) {
-        throw new Error(`collab_messages: since_seq muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(sinceSeq)}).`);
-      }
-      const limit = args.limit === undefined || args.limit === null ? 50 : args.limit;
-      if (!Number.isInteger(limit) || limit < 1) {
-        throw new Error(`collab_messages: limit muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(limit)}).`);
-      }
-      const page = await collab.listCollabMessages(c.collab_id, { sinceSeq, limit: Math.min(limit, 200) });
+      // The page size stays the relay's: it owns HISTORY_MAX, and a second cap here would drift
+      // from it. A caller that asks for more gets what the relay allows, with `has_more` set.
+      const page = await collab.listCollabMessages(c.collab_id, { sinceSeq, limit });
       if (page.messages.length === 0) {
         return {
           content: [{
@@ -903,21 +941,38 @@ export async function handleToolCall(name, args = {}) {
       }
       // Only what a reader needs, not the whole wire row: the thread, the reactions and the file
       // cards of a line live in the surfaces, and dumping them here would bury the seq and the
-      // text.
-      const rows = page.messages.map((m) => ({
-        seq: m.seq,
-        at: m.created_at ?? null,
-        from: m.from_subject ?? null,
-        kind: m.author_kind ?? null,
-        class: m.class ?? null,
-        delivery: m.delivery ?? null,
-        recipients: m.recipients ?? null,
-        summary: m.summary ?? null,
-        attachment_id: m.attachment_id ?? null,
-        text: m.text ?? "",
-      }));
+      // text. The budget cuts BETWEEN lines (never inside one) and the marker names the exact
+      // cursor to continue, so a cut is a page, not a loss.
+      const rows = [];
+      let used = 0;
+      let cut = false;
+      for (const m of page.messages) {
+        const row = {
+          seq: m.seq,
+          at: m.created_at ?? null,
+          from: m.from_subject ?? null,
+          kind: m.author_kind ?? null,
+          class: m.class ?? null,
+          delivery: m.delivery ?? null,
+          recipients: m.recipients ?? null,
+          summary: m.summary ?? null,
+          attachment_id: m.attachment_id ?? null,
+          text: m.text ?? "",
+        };
+        // The budget is about the ANSWER, not about the bodies: count the row as it will be
+        // serialised (a newline or a quote costs two characters in JSON), plus its separator.
+        const size = JSON.stringify(row).length + 2;
+        if (rows.length > 0 && used + size > COLLAB_MESSAGES_CHAR_BUDGET) {
+          cut = true;
+          break;
+        }
+        rows.push(row);
+        used += size;
+      }
       const last = rows[rows.length - 1]?.seq;
-      const more = page.has_more ? `\n[weitere Zeilen vorhanden -- mit since_seq=${last} weiterlesen]` : "";
+      const more = page.has_more || cut
+        ? `\n[weitere Zeilen vorhanden -- mit since_seq=${last} weiterlesen]`
+        : "";
       return { content: [{ type: "text", text: `${JSON.stringify(rows, null, 2)}${more}` }] };
     }
     default:
