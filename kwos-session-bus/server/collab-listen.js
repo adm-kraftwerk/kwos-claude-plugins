@@ -45,6 +45,7 @@ import { collabLine, collabClosedLine, senderName } from "./collabLine.js";
 import { takeOwnHumanLine } from "./ownHumanLines.js";
 import * as collab from "./collab.js";
 import { codeServing as defaultCodeServing } from "./codeMonitor.js";
+import { applyInformationLevelEvent, lineWakesAgent } from "./informationLevel.js";
 
 // How often the monitor asks which channels this session is in. Short enough that joining feels
 // immediate, long enough that an idle session does not hammer the relay: one small GET.
@@ -200,6 +201,11 @@ export function frameToLine(raw, { members = [], selfSessionId = null, selfSubje
   // hook -- and every line costs tokens on the workitem whether anybody is watching or not.
   // A QUESTION to the humans (`escalate`) is always shown: it is what needs an answer.
   if (msg.kind === "code" && !wakeOnCode && msg.payload?.type !== "escalate") return null;
+  // WHAT WAKES THE AGENT (WI 11744173, review 2026-12-07): the line's ACTIONABILITY, never the
+  // receiver's information level. Pure information (`finding`, `progress`, `routine`) is visible in
+  // every human channel surface but must not cost the agent a turn; questions, decisions,
+  // discussions, requires_human and warnings arrive whatever the level (s. informationLevel.js).
+  if (!lineWakesAgent(msg)) return null;
   // A message without text is a valid case (a screenshot speaks for itself) -- collabLine names
   // the attachment then. `seq` goes into the head: it is how the reader names this line later
   // (`collab_get_message`), including a part it never saw.
@@ -358,7 +364,14 @@ export async function startCollabListener({ writeLine, stdin = process.stdin, is
       await code?.refresh(c.collab_id, entry);
       log.info("Collab-Kanal verbunden.", { collabId: c.collab_id, workitem: c.workitem });
       runSseReceiver(
-        (raw) => {
+        (raw, event) => {
+          // A CHANGE OF SOMEBODY'S LEVEL IS STATE, NOT A LINE (WI 11744173). It updates the member
+          // list this monitor already holds and prints nothing: a settings change must not wake an
+          // agent, and the next line is judged against the new value.
+          if (event === "information_level") {
+            applyInformationLevelEvent(entry.members, raw);
+            return;
+          }
           const lines = frameToLine(raw, {
             members: entry.members, selfSessionId: config.sessionId,
             // Which PERSON this address belongs to: a line of the owner's other session is not a

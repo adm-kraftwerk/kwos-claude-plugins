@@ -11,6 +11,7 @@ Zwei unabhängig laufende Prozesse, beide für die Lebensdauer der Claude-Code-S
 - **MCP-Server** (`.mcp.json` → `server/index.js`, stdio): Tools `list_sessions`,
   `send_message`, `broadcast`, `notify_dependents`, `ask_remote`, `get_message`, `get_attachment`,
   dazu die kwcollab-Tools `collab_status`, `collab_open`, `collab_send`, `collab_accept`,
+  `collab_set_information_level`,
   `collab_invite`, `collab_leases`, `collab_lease`, `collab_release`, `collab_get_attachment` und
   `collab_get_message`, dazu die Quellen-Werkzeuge `sources_find`, `sources_describe`,
   `sources_prepare` und `sources_status`.
@@ -49,6 +50,17 @@ Zwei unabhängig laufende Prozesse, beide für die Lebensdauer der Claude-Code-S
     sie selbst, und der Relay nimmt nur eine Sitzung an, die dem Aufrufer gehört. Steht
     `KWOS_COLLAB` in der Umgebung (eine Sitzung, die AUS einer Einladung entsteht), tritt sie beim
     Start von selbst bei.
+  - `collab_set_information_level(information_level, collab_id?)` (WI 11744173): setzt den
+    Informationsbedarf der EIGENEN Person im Kanal — `silent` (bisheriges Verhalten), `summary`
+    (zusätzlich aggregierte Zwischenstände) oder `detailed` (zusätzlich einzelne
+    Arbeitsergebnisse). Die Route nimmt den Login aus dem Token; den Level einer anderen Person
+    kann niemand setzen. Eine Änderung geht als strukturiertes `information_level`-Ereignis an die
+    Agenten und ist keine Chat-Zeile. Der Monitor weckt einen Agenten nach der
+    HANDLUNGSRELEVANZ, nicht nach dem Level: reine Information (`finding`, `progress`, `routine`)
+    bleibt in jeder menschlichen Kanalansicht sichtbar, kostet den Agenten aber keinen Turn;
+    Fragen, Entscheidungen, Diskussionen, `requires_human` und Warnungen erreichen ihn unabhängig
+    vom Informationsbedarf. Die Zeile bleibt in jeder menschlichen
+    Oberfläche sichtbar — der Filter entscheidet nur über den Agenten-Turn.
   - `collab_get_message(seq, collab_id?)` (WI 11536314): holt den vollständigen Text EINER
     Kanal-Nachricht nach — **nicht** zu verwechseln mit `get_message`, das den *Session*-Verlauf
     liest und Kanal-Nachrichten gar nicht kennt. Nötig, weil der Monitor eine lange Kanal-Nachricht

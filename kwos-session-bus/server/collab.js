@@ -251,6 +251,21 @@ export async function collabDetail(collabId) {
 }
 
 /**
+ * POST /v1/collabs/{id}/information-level -- THIS person's level in the channel (WI 11744173).
+ *
+ * The person, not the agent: the relay takes the subject from the token, so a session cannot
+ * change anybody else's level and no field names one. `silent` is the channel's unchanged
+ * behaviour; `summary` and `detailed` make the sending agents report more.
+ */
+export async function setInformationLevel(collabId, level) {
+  const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/information-level`, {
+    method: "POST",
+    body: { information_level: level },
+  });
+  return data ?? {};
+}
+
+/**
  * The relay's ceiling for a line's short form (relay/lib.js::COLLAB_SUMMARY_MAX). One number for
  * both sides: the relay refuses anything longer, so the client must not be able to produce it.
  */
@@ -401,6 +416,62 @@ export async function getCollabMessage(collabId, seq) {
   // A bare message object is accepted too: the route is new, and a shape this client cannot read
   // would otherwise look like an empty message.
   return data?.message ?? data ?? {};
+}
+
+/**
+ * GET /v1/collabs/{id}/history -- the channel's stored lines (WI 11744029).
+ *
+ * The read path behind the send receipt: `collab_send` names the seq it wrote, and this pages
+ * FORWARD from it (`?after=`) so a session can see what the channel actually holds -- the check a
+ * receipt alone cannot give. Without `sinceSeq` it is the newest page.
+ *
+ * The relay owns the window: it caps a page at 200 lines and answers `{ messages, has_more,
+ * oldest_seq }` in ascending order. Nothing is re-ordered, re-cut or invented here.
+ */
+export async function listCollabMessages(collabId, { sinceSeq = null, limit = null } = {}) {
+  const query = [];
+  if (sinceSeq !== null) query.push(`after=${encodeURIComponent(sinceSeq)}`);
+  if (limit !== null) query.push(`limit=${encodeURIComponent(limit)}`);
+  const suffix = query.length ? `?${query.join("&")}` : "";
+  const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/history${suffix}`);
+  const messages = Array.isArray(data?.messages) ? data.messages : [];
+  // THE PAGE MUST BE WHAT WAS ASKED FOR (WI 11744029). Plugin and relay deploy independently: an
+  // older relay ignores the unknown `after` parameter and answers the NEWEST page, which would read
+  // like "the lines after your seq" while the ones in between were skipped -- the same class of
+  // silent wrong answer this workitem is about. A page whose seqs are not strictly ascending, or
+  // that starts at or below the cursor, is that answer; it is refused by name and nothing from it
+  // is returned. A single line at the text cap is fine; only the ORDER is checked.
+  const seqs = messages.map((m) => Number(m?.seq));
+  // THE RELAY MUST ECHO THE CURSOR IT APPLIED (`after`). A relay that predates the parameter
+  // ignores it and answers the NEWEST page -- and when the cursor lies far enough behind, every one
+  // of those lines is above it, so the row check below cannot tell. The echo can (WI 11744029).
+  if (sinceSeq !== null && Number(data?.after) !== sinceSeq) {
+    throw new Error(
+      `Der Relay hat den since_seq-Cursor nicht angewendet (ältere Relay-Version?) -- seine Antwort ` +
+      `nennt nicht after=${sinceSeq}. Die Seite wäre die neueste statt der Zeilen danach; nichts ` +
+      "davon wird ausgegeben. Entweder das Relay zuerst ausrollen oder ohne since_seq die neueste " +
+      "Seite holen."
+    );
+  }
+  if (!seqs.every((s, i) => Number.isSafeInteger(s) && s > 0 && (i === 0 || s > seqs[i - 1]))) {
+    throw new Error(
+      "Der Relay hat die Kanal-Zeilen nicht aufsteigend nach seq geliefert -- die Antwort ist nicht " +
+      "die angeforderte Seite. Nichts davon wird ausgegeben."
+    );
+  }
+  // Belt and braces: if the echo is there but a row still sits at or below the cursor, the page is
+  // not a forward page either.
+  if (sinceSeq !== null && seqs.length > 0 && seqs[0] <= sinceSeq) {
+    throw new Error(
+      `Der Relay hat den since_seq-Cursor nicht angewendet -- die Antwort enthaelt Zeilen bis ` +
+      `seq ${seqs[0]} statt nur Zeilen nach ${sinceSeq}. Nichts davon wird ausgegeben.`
+    );
+  }
+  return {
+    messages,
+    has_more: data?.has_more === true,
+    oldest_seq: data?.oldest_seq ?? null,
+  };
 }
 
 /** GET /v1/collabs/{id}/leases -- who holds which section right now. */
