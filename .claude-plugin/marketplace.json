@@ -22,8 +22,8 @@
     {
       "name": "kwos-session-bus",
       "source": { "source": "git-subdir", "url": "https://github.com/adm-kraftwerk/kwos-claude-plugins", "path": "kwos-session-bus", "ref": "main" },
-      "description": "MCP client for the kw/OS Session Message Relay — messaging between Claude Code sessions, plus the kwcollab channel and its code exchange (list_sessions, send_message, broadcast, notify_dependents, ask_remote, get_message, get_attachment, the collab_* tools, and sources_find/sources_describe/sources_prepare/sources_status for connected documents)",
-      "version": "0.9.18"
+      "description": "MCP client for the kw/OS Session Message Relay — messaging between Claude Code sessions, plus the kwcollab channel and its code exchange (list_sessions, send_message, broadcast, notify_dependents, ask_remote, get_message, get_attachment, the collab_* tools including collab_files/collab_file_get/collab_file_publish for the channel's shared files, and sources_find/sources_describe/sources_prepare/sources_status for connected documents)",
+      "version": "0.9.19"
     },
     {
       "name": "frontend-design",

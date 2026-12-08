@@ -32,9 +32,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/codegen/code.js
+// node_modules/ajv/dist/compile/codegen/code.js
 var require_code = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/codegen/code.js"(exports) {
+  "node_modules/ajv/dist/compile/codegen/code.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.regexpCode = exports.getEsmExportName = exports.getProperty = exports.safeStringify = exports.stringify = exports.strConcat = exports.addCodeArg = exports.str = exports._ = exports.nil = exports._Code = exports.Name = exports.IDENTIFIER = exports._CodeOrName = void 0;
@@ -186,9 +186,9 @@ var require_code = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/codegen/scope.js
+// node_modules/ajv/dist/compile/codegen/scope.js
 var require_scope = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/codegen/scope.js"(exports) {
+  "node_modules/ajv/dist/compile/codegen/scope.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ValueScope = exports.ValueScopeName = exports.Scope = exports.varKinds = exports.UsedValueState = void 0;
@@ -331,9 +331,9 @@ var require_scope = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/codegen/index.js
+// node_modules/ajv/dist/compile/codegen/index.js
 var require_codegen = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/codegen/index.js"(exports) {
+  "node_modules/ajv/dist/compile/codegen/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.or = exports.and = exports.not = exports.CodeGen = exports.operators = exports.varKinds = exports.ValueScopeName = exports.ValueScope = exports.Scope = exports.Name = exports.regexpCode = exports.stringify = exports.getProperty = exports.nil = exports.strConcat = exports.str = exports._ = void 0;
@@ -1051,9 +1051,9 @@ var require_codegen = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/util.js
+// node_modules/ajv/dist/compile/util.js
 var require_util = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/util.js"(exports) {
+  "node_modules/ajv/dist/compile/util.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.checkStrictMode = exports.getErrorPath = exports.Type = exports.useFunc = exports.setEvaluated = exports.evaluatedPropsToName = exports.mergeEvaluated = exports.eachItem = exports.unescapeJsonPointer = exports.escapeJsonPointer = exports.escapeFragment = exports.unescapeFragment = exports.schemaRefOrVal = exports.schemaHasRulesButRef = exports.schemaHasRules = exports.checkUnknownRules = exports.alwaysValidSchema = exports.toHash = void 0;
@@ -1218,9 +1218,9 @@ var require_util = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/names.js
+// node_modules/ajv/dist/compile/names.js
 var require_names = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/names.js"(exports) {
+  "node_modules/ajv/dist/compile/names.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -1257,9 +1257,9 @@ var require_names = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/errors.js
+// node_modules/ajv/dist/compile/errors.js
 var require_errors = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/errors.js"(exports) {
+  "node_modules/ajv/dist/compile/errors.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.extendErrors = exports.resetErrorsCount = exports.reportExtraError = exports.reportError = exports.keyword$DataError = exports.keywordError = void 0;
@@ -1379,9 +1379,9 @@ var require_errors = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/boolSchema.js
+// node_modules/ajv/dist/compile/validate/boolSchema.js
 var require_boolSchema = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/boolSchema.js"(exports) {
+  "node_modules/ajv/dist/compile/validate/boolSchema.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.boolOrEmptySchema = exports.topBoolOrEmptySchema = void 0;
@@ -1430,9 +1430,9 @@ var require_boolSchema = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/rules.js
+// node_modules/ajv/dist/compile/rules.js
 var require_rules = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/rules.js"(exports) {
+  "node_modules/ajv/dist/compile/rules.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getRules = exports.isJSONType = void 0;
@@ -1461,9 +1461,9 @@ var require_rules = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/applicability.js
+// node_modules/ajv/dist/compile/validate/applicability.js
 var require_applicability = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/applicability.js"(exports) {
+  "node_modules/ajv/dist/compile/validate/applicability.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.shouldUseRule = exports.shouldUseGroup = exports.schemaHasRulesForType = void 0;
@@ -1484,9 +1484,9 @@ var require_applicability = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/dataType.js
+// node_modules/ajv/dist/compile/validate/dataType.js
 var require_dataType = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/dataType.js"(exports) {
+  "node_modules/ajv/dist/compile/validate/dataType.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.reportTypeError = exports.checkDataTypes = exports.checkDataType = exports.coerceAndCheckDataType = exports.getJSONTypes = exports.getSchemaTypes = exports.DataType = void 0;
@@ -1668,9 +1668,9 @@ var require_dataType = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/defaults.js
+// node_modules/ajv/dist/compile/validate/defaults.js
 var require_defaults = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/defaults.js"(exports) {
+  "node_modules/ajv/dist/compile/validate/defaults.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.assignDefaults = void 0;
@@ -1705,9 +1705,9 @@ var require_defaults = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/code.js
+// node_modules/ajv/dist/vocabularies/code.js
 var require_code2 = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/code.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/code.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateUnion = exports.validateArray = exports.usePattern = exports.callValidateCode = exports.schemaProperties = exports.allSchemaProperties = exports.noPropertyInData = exports.propertyInData = exports.isOwnProperty = exports.hasPropFunc = exports.reportMissingProp = exports.checkMissingProp = exports.checkReportMissingProp = void 0;
@@ -1838,9 +1838,9 @@ var require_code2 = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/keyword.js
+// node_modules/ajv/dist/compile/validate/keyword.js
 var require_keyword = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/keyword.js"(exports) {
+  "node_modules/ajv/dist/compile/validate/keyword.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateKeywordUsage = exports.validSchemaType = exports.funcKeywordCode = exports.macroKeywordCode = void 0;
@@ -1956,9 +1956,9 @@ var require_keyword = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/subschema.js
+// node_modules/ajv/dist/compile/validate/subschema.js
 var require_subschema = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/subschema.js"(exports) {
+  "node_modules/ajv/dist/compile/validate/subschema.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.extendSubschemaMode = exports.extendSubschemaData = exports.getSubschema = void 0;
@@ -2039,9 +2039,9 @@ var require_subschema = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/fast-deep-equal/index.js
+// node_modules/fast-deep-equal/index.js
 var require_fast_deep_equal = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/fast-deep-equal/index.js"(exports, module) {
+  "node_modules/fast-deep-equal/index.js"(exports, module) {
     "use strict";
     module.exports = function equal(a, b) {
       if (a === b) return true;
@@ -2074,9 +2074,9 @@ var require_fast_deep_equal = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/json-schema-traverse/index.js
+// node_modules/json-schema-traverse/index.js
 var require_json_schema_traverse = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/json-schema-traverse/index.js"(exports, module) {
+  "node_modules/json-schema-traverse/index.js"(exports, module) {
     "use strict";
     var traverse = module.exports = function(schema, opts, cb) {
       if (typeof opts == "function") {
@@ -2162,9 +2162,9 @@ var require_json_schema_traverse = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/resolve.js
+// node_modules/ajv/dist/compile/resolve.js
 var require_resolve = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/resolve.js"(exports) {
+  "node_modules/ajv/dist/compile/resolve.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getSchemaRefs = exports.resolveUrl = exports.normalizeId = exports._getFullPath = exports.getFullPath = exports.inlineRef = void 0;
@@ -2318,9 +2318,9 @@ var require_resolve = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/index.js
+// node_modules/ajv/dist/compile/validate/index.js
 var require_validate = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/validate/index.js"(exports) {
+  "node_modules/ajv/dist/compile/validate/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getData = exports.KeywordCxt = exports.validateFunctionCode = void 0;
@@ -2826,9 +2826,9 @@ var require_validate = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/runtime/validation_error.js
+// node_modules/ajv/dist/runtime/validation_error.js
 var require_validation_error = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/runtime/validation_error.js"(exports) {
+  "node_modules/ajv/dist/runtime/validation_error.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var ValidationError = class extends Error {
@@ -2842,9 +2842,9 @@ var require_validation_error = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/ref_error.js
+// node_modules/ajv/dist/compile/ref_error.js
 var require_ref_error = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/ref_error.js"(exports) {
+  "node_modules/ajv/dist/compile/ref_error.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var resolve_1 = require_resolve();
@@ -2859,9 +2859,9 @@ var require_ref_error = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/index.js
+// node_modules/ajv/dist/compile/index.js
 var require_compile = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/compile/index.js"(exports) {
+  "node_modules/ajv/dist/compile/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.resolveSchema = exports.getCompilingSchema = exports.resolveRef = exports.compileSchema = exports.SchemaEnv = void 0;
@@ -3083,9 +3083,9 @@ var require_compile = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/refs/data.json
+// node_modules/ajv/dist/refs/data.json
 var require_data = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/refs/data.json"(exports, module) {
+  "node_modules/ajv/dist/refs/data.json"(exports, module) {
     module.exports = {
       $id: "https://raw.githubusercontent.com/ajv-validator/ajv/master/lib/refs/data.json#",
       description: "Meta-schema for $data reference (JSON AnySchema extension proposal)",
@@ -3102,9 +3102,9 @@ var require_data = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/fast-uri/lib/utils.js
+// node_modules/fast-uri/lib/utils.js
 var require_utils = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/fast-uri/lib/utils.js"(exports, module) {
+  "node_modules/fast-uri/lib/utils.js"(exports, module) {
     "use strict";
     var isUUID = RegExp.prototype.test.bind(/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu);
     var isIPv4 = RegExp.prototype.test.bind(/^(?:(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)$/u);
@@ -3415,9 +3415,9 @@ var require_utils = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/fast-uri/lib/schemes.js
+// node_modules/fast-uri/lib/schemes.js
 var require_schemes = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/fast-uri/lib/schemes.js"(exports, module) {
+  "node_modules/fast-uri/lib/schemes.js"(exports, module) {
     "use strict";
     var { isUUID } = require_utils();
     var URN_REG = /([\da-z][\d\-a-z]{0,31}):((?:[\w!$'()*+,\-.:;=@]|%[\da-f]{2})+)/iu;
@@ -3625,9 +3625,9 @@ var require_schemes = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/fast-uri/index.js
+// node_modules/fast-uri/index.js
 var require_fast_uri = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/fast-uri/index.js"(exports, module) {
+  "node_modules/fast-uri/index.js"(exports, module) {
     "use strict";
     var { normalizeIPv6, removeDotSegments, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, escapePreservingEscapes, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
     var { SCHEMES, getSchemeHandler } = require_schemes();
@@ -3937,9 +3937,9 @@ var require_fast_uri = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/runtime/uri.js
+// node_modules/ajv/dist/runtime/uri.js
 var require_uri = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/runtime/uri.js"(exports) {
+  "node_modules/ajv/dist/runtime/uri.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var uri = require_fast_uri();
@@ -3948,9 +3948,9 @@ var require_uri = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/core.js
+// node_modules/ajv/dist/core.js
 var require_core = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/core.js"(exports) {
+  "node_modules/ajv/dist/core.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = void 0;
@@ -4559,9 +4559,9 @@ var require_core = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/core/id.js
+// node_modules/ajv/dist/vocabularies/core/id.js
 var require_id = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/core/id.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/core/id.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var def = {
@@ -4574,9 +4574,9 @@ var require_id = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/core/ref.js
+// node_modules/ajv/dist/vocabularies/core/ref.js
 var require_ref = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/core/ref.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/core/ref.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.callRef = exports.getValidate = void 0;
@@ -4696,9 +4696,9 @@ var require_ref = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/core/index.js
+// node_modules/ajv/dist/vocabularies/core/index.js
 var require_core2 = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/core/index.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/core/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var id_1 = require_id();
@@ -4717,9 +4717,9 @@ var require_core2 = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/limitNumber.js
+// node_modules/ajv/dist/vocabularies/validation/limitNumber.js
 var require_limitNumber = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4749,9 +4749,9 @@ var require_limitNumber = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/multipleOf.js
+// node_modules/ajv/dist/vocabularies/validation/multipleOf.js
 var require_multipleOf = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4777,9 +4777,9 @@ var require_multipleOf = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/runtime/ucs2length.js
+// node_modules/ajv/dist/runtime/ucs2length.js
 var require_ucs2length = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
+  "node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function ucs2length(str) {
@@ -4803,9 +4803,9 @@ var require_ucs2length = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/limitLength.js
+// node_modules/ajv/dist/vocabularies/validation/limitLength.js
 var require_limitLength = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4835,9 +4835,9 @@ var require_limitLength = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/pattern.js
+// node_modules/ajv/dist/vocabularies/validation/pattern.js
 var require_pattern = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -4872,9 +4872,9 @@ var require_pattern = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/limitProperties.js
+// node_modules/ajv/dist/vocabularies/validation/limitProperties.js
 var require_limitProperties = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4901,9 +4901,9 @@ var require_limitProperties = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/required.js
+// node_modules/ajv/dist/vocabularies/validation/required.js
 var require_required = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/required.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/required.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -4983,9 +4983,9 @@ var require_required = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/limitItems.js
+// node_modules/ajv/dist/vocabularies/validation/limitItems.js
 var require_limitItems = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5012,9 +5012,9 @@ var require_limitItems = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/runtime/equal.js
+// node_modules/ajv/dist/runtime/equal.js
 var require_equal = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/runtime/equal.js"(exports) {
+  "node_modules/ajv/dist/runtime/equal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var equal = require_fast_deep_equal();
@@ -5023,9 +5023,9 @@ var require_equal = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
+// node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
 var require_uniqueItems = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var dataType_1 = require_dataType();
@@ -5090,9 +5090,9 @@ var require_uniqueItems = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/const.js
+// node_modules/ajv/dist/vocabularies/validation/const.js
 var require_const = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/const.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/const.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5119,9 +5119,9 @@ var require_const = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/enum.js
+// node_modules/ajv/dist/vocabularies/validation/enum.js
 var require_enum = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/enum.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/enum.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5168,9 +5168,9 @@ var require_enum = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/index.js
+// node_modules/ajv/dist/vocabularies/validation/index.js
 var require_validation = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/validation/index.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/validation/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var limitNumber_1 = require_limitNumber();
@@ -5206,9 +5206,9 @@ var require_validation = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
+// node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
 var require_additionalItems = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateAdditionalItems = void 0;
@@ -5259,9 +5259,9 @@ var require_additionalItems = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/items.js
+// node_modules/ajv/dist/vocabularies/applicator/items.js
 var require_items = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/items.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/items.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateTuple = void 0;
@@ -5316,9 +5316,9 @@ var require_items = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
+// node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
 var require_prefixItems = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var items_1 = require_items();
@@ -5333,9 +5333,9 @@ var require_prefixItems = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/items2020.js
+// node_modules/ajv/dist/vocabularies/applicator/items2020.js
 var require_items2020 = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5368,9 +5368,9 @@ var require_items2020 = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/contains.js
+// node_modules/ajv/dist/vocabularies/applicator/contains.js
 var require_contains = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5462,9 +5462,9 @@ var require_contains = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/dependencies.js
+// node_modules/ajv/dist/vocabularies/applicator/dependencies.js
 var require_dependencies = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateSchemaDeps = exports.validatePropertyDeps = exports.error = void 0;
@@ -5556,9 +5556,9 @@ var require_dependencies = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
+// node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
 var require_propertyNames = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5599,9 +5599,9 @@ var require_propertyNames = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
+// node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
 var require_additionalProperties = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -5705,9 +5705,9 @@ var require_additionalProperties = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/properties.js
+// node_modules/ajv/dist/vocabularies/applicator/properties.js
 var require_properties = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var validate_1 = require_validate();
@@ -5763,9 +5763,9 @@ var require_properties = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
+// node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
 var require_patternProperties = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -5837,9 +5837,9 @@ var require_patternProperties = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/not.js
+// node_modules/ajv/dist/vocabularies/applicator/not.js
 var require_not = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/not.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/not.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -5868,9 +5868,9 @@ var require_not = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/anyOf.js
+// node_modules/ajv/dist/vocabularies/applicator/anyOf.js
 var require_anyOf = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -5885,9 +5885,9 @@ var require_anyOf = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/oneOf.js
+// node_modules/ajv/dist/vocabularies/applicator/oneOf.js
 var require_oneOf = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5943,9 +5943,9 @@ var require_oneOf = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/allOf.js
+// node_modules/ajv/dist/vocabularies/applicator/allOf.js
 var require_allOf = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -5970,9 +5970,9 @@ var require_allOf = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/if.js
+// node_modules/ajv/dist/vocabularies/applicator/if.js
 var require_if = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/if.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/if.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -6039,9 +6039,9 @@ var require_if = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/thenElse.js
+// node_modules/ajv/dist/vocabularies/applicator/thenElse.js
 var require_thenElse = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -6057,9 +6057,9 @@ var require_thenElse = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/index.js
+// node_modules/ajv/dist/vocabularies/applicator/index.js
 var require_applicator = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/applicator/index.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/applicator/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var additionalItems_1 = require_additionalItems();
@@ -6105,9 +6105,9 @@ var require_applicator = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/format/format.js
+// node_modules/ajv/dist/vocabularies/format/format.js
 var require_format = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/format/format.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/format/format.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -6195,9 +6195,9 @@ var require_format = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/format/index.js
+// node_modules/ajv/dist/vocabularies/format/index.js
 var require_format2 = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/format/index.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/format/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var format_1 = require_format();
@@ -6206,9 +6206,9 @@ var require_format2 = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/metadata.js
+// node_modules/ajv/dist/vocabularies/metadata.js
 var require_metadata = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/metadata.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/metadata.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.contentVocabulary = exports.metadataVocabulary = void 0;
@@ -6229,9 +6229,9 @@ var require_metadata = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/draft7.js
+// node_modules/ajv/dist/vocabularies/draft7.js
 var require_draft7 = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/draft7.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/draft7.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var core_1 = require_core2();
@@ -6251,9 +6251,9 @@ var require_draft7 = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/discriminator/types.js
+// node_modules/ajv/dist/vocabularies/discriminator/types.js
 var require_types = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DiscrError = void 0;
@@ -6265,9 +6265,9 @@ var require_types = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/discriminator/index.js
+// node_modules/ajv/dist/vocabularies/discriminator/index.js
 var require_discriminator = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports) {
+  "node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -6370,9 +6370,9 @@ var require_discriminator = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/refs/json-schema-draft-07.json
+// node_modules/ajv/dist/refs/json-schema-draft-07.json
 var require_json_schema_draft_07 = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/refs/json-schema-draft-07.json"(exports, module) {
+  "node_modules/ajv/dist/refs/json-schema-draft-07.json"(exports, module) {
     module.exports = {
       $schema: "http://json-schema.org/draft-07/schema#",
       $id: "http://json-schema.org/draft-07/schema#",
@@ -6527,9 +6527,9 @@ var require_json_schema_draft_07 = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/ajv.js
+// node_modules/ajv/dist/ajv.js
 var require_ajv = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv/dist/ajv.js"(exports, module) {
+  "node_modules/ajv/dist/ajv.js"(exports, module) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.MissingRefError = exports.ValidationError = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv = void 0;
@@ -6597,9 +6597,9 @@ var require_ajv = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv-formats/dist/formats.js
+// node_modules/ajv-formats/dist/formats.js
 var require_formats = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv-formats/dist/formats.js"(exports) {
+  "node_modules/ajv-formats/dist/formats.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatNames = exports.fastFormats = exports.fullFormats = void 0;
@@ -6800,9 +6800,9 @@ var require_formats = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv-formats/dist/limit.js
+// node_modules/ajv-formats/dist/limit.js
 var require_limit = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv-formats/dist/limit.js"(exports) {
+  "node_modules/ajv-formats/dist/limit.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatLimitDefinition = void 0;
@@ -6872,9 +6872,9 @@ var require_limit = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv-formats/dist/index.js
+// node_modules/ajv-formats/dist/index.js
 var require_dist = __commonJS({
-  "../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/ajv-formats/dist/index.js"(exports, module) {
+  "node_modules/ajv-formats/dist/index.js"(exports, module) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var formats_1 = require_formats();
@@ -6914,7 +6914,7 @@ var require_dist = __commonJS({
   }
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/core.js
+// node_modules/zod/v4/core/core.js
 var _a;
 // @__NO_SIDE_EFFECTS__
 function $constructor(name, initializer3, params) {
@@ -6987,7 +6987,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/util.js
+// node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -7683,7 +7683,7 @@ var Class = class {
   }
 };
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/errors.js
+// node_modules/zod/v4/core/errors.js
 var initializer = (inst, def) => {
   inst.name = "$ZodError";
   Object.defineProperty(inst, "_zod", {
@@ -7752,7 +7752,7 @@ function formatError(error2, mapper = (issue2) => issue2.message) {
   return fieldErrors;
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/parse.js
+// node_modules/zod/v4/core/parse.js
 var _parse = (_Err) => (schema, value, _ctx, _params) => {
   const ctx = _ctx ? { ..._ctx, async: false } : { async: false };
   const result = schema._zod.run({ value, issues: [] }, ctx);
@@ -7830,7 +7830,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
   return _safeParseAsync(_Err)(schema, value, _ctx);
 };
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/regexes.js
+// node_modules/zod/v4/core/regexes.js
 var cuid = /^[cC][0-9a-z]{6,}$/;
 var cuid2 = /^[0-9a-z]+$/;
 var ulid = /^[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}$/;
@@ -7888,7 +7888,7 @@ var _null = /^null$/i;
 var lowercase = /^[^A-Z]*$/;
 var uppercase = /^[^a-z]*$/;
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/checks.js
+// node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -8278,7 +8278,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/doc.js
+// node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = []) {
     this.content = [];
@@ -8314,14 +8314,14 @@ var Doc = class {
   }
 };
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/versions.js
+// node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 4,
   patch: 3
 };
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/schemas.js
+// node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -9801,7 +9801,7 @@ function handleRefineResult(result, payload, input, inst) {
   }
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/locales/en.js
+// node_modules/zod/v4/locales/en.js
 var error = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -9914,7 +9914,7 @@ function en_default() {
   };
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/registries.js
+// node_modules/zod/v4/core/registries.js
 var _a2;
 var $ZodRegistry = class {
   constructor() {
@@ -9962,7 +9962,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/api.js
+// node_modules/zod/v4/core/api.js
 // @__NO_SIDE_EFFECTS__
 function _string(Class2, params) {
   return new Class2({
@@ -10490,7 +10490,7 @@ function _check(fn, params) {
   return ch;
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/to-json-schema.js
+// node_modules/zod/v4/core/to-json-schema.js
 function initializeContext(params) {
   let target = params?.target ?? "draft-2020-12";
   if (target === "draft-4")
@@ -10849,7 +10849,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/core/json-schema-processors.js
+// node_modules/zod/v4/core/json-schema-processors.js
 var formatMap = {
   guid: "uuid",
   url: "uri",
@@ -11182,7 +11182,7 @@ var optionalProcessor = (schema, ctx, _json, params) => {
   seen.ref = def.innerType;
 };
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-compat.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-compat.js
 function isZ4Schema(s) {
   const schema = s;
   return !!schema._zod;
@@ -11245,7 +11245,7 @@ function getLiteralValue(schema) {
   return void 0;
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/classic/iso.js
+// node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -11286,7 +11286,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/classic/errors.js
+// node_modules/zod/v4/classic/errors.js
 var initializer2 = (inst, issues) => {
   $ZodError.init(inst, issues);
   inst.name = "ZodError";
@@ -11325,7 +11325,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, {
   Parent: Error
 });
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/classic/parse.js
+// node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse3 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -11339,7 +11339,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/classic/schemas.js
+// node_modules/zod/v4/classic/schemas.js
 var _installedGroups = /* @__PURE__ */ new WeakMap();
 function _installLazyMethods(inst, group, methods) {
   const proto = Object.getPrototypeOf(inst);
@@ -12181,10 +12181,10 @@ function preprocess(fn, schema) {
   });
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod/v4/classic/external.js
+// node_modules/zod/v4/classic/external.js
 config(en_default());
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/types.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/types.js
 var LATEST_PROTOCOL_VERSION = "2025-11-25";
 var SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
 var RELATED_TASK_META_KEY = "io.modelcontextprotocol/related-task";
@@ -13703,15 +13703,15 @@ var UrlElicitationRequiredError = class extends McpError {
   }
 };
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/interfaces.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/interfaces.js
 function isTerminal(status3) {
   return status3 === "completed" || status3 === "failed" || status3 === "cancelled";
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/zod-to-json-schema/dist/esm/parsers/string.js
+// node_modules/zod-to-json-schema/dist/esm/parsers/string.js
 var ALPHA_NUMERIC = new Set("ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvxyz0123456789");
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-json-schema-compat.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-json-schema-compat.js
 function getMethodLiteral(schema) {
   const shape = getObjectShape(schema);
   const methodSchema = shape?.method;
@@ -13732,7 +13732,7 @@ function parseWithCompat(schema, data) {
   return result.data;
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/protocol.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/protocol.js
 var DEFAULT_REQUEST_TIMEOUT_MSEC = 6e4;
 var Protocol = class {
   constructor(_options) {
@@ -14686,7 +14686,7 @@ function mergeCapabilities(base, additional) {
   return result;
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/validation/ajv-provider.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/validation/ajv-provider.js
 var import_ajv = __toESM(require_ajv(), 1);
 var import_ajv_formats = __toESM(require_dist(), 1);
 function createDefaultAjvInstance() {
@@ -14754,7 +14754,7 @@ var AjvJsonSchemaValidator = class {
   }
 };
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/server.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/server.js
 var ExperimentalServerTasks = class {
   constructor(_server) {
     this._server = _server;
@@ -14967,7 +14967,7 @@ var ExperimentalServerTasks = class {
   }
 };
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/helpers.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/helpers.js
 function assertToolsCallTaskCapability(requests, method, entityName) {
   if (!requests) {
     throw new Error(`${entityName} does not support task creation (required for ${method})`);
@@ -15002,7 +15002,7 @@ function assertClientRequestTaskCapability(requests, method, entityName) {
   }
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js
 var Server = class extends Protocol {
   /**
    * Initializes this server with the given name and version information.
@@ -15373,10 +15373,10 @@ var Server = class extends Protocol {
   }
 };
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
 import process3 from "node:process";
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/stdio.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/stdio.js
 var STDIO_DEFAULT_MAX_BUFFER_SIZE = 10 * 1024 * 1024;
 var ReadBuffer = class {
   constructor(options) {
@@ -15413,7 +15413,7 @@ function serializeMessage(message) {
   return JSON.stringify(message) + "\n";
 }
 
-// ../../../../Users/steffenforkmann/src/kwos-claude-plugins/kwos-session-bus/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
 var StdioServerTransport = class {
   constructor(_stdin = process3.stdin, _stdout = process3.stdout, options) {
     this._stdin = _stdin;
@@ -16219,6 +16219,10 @@ var SECRET_PATTERNS = [
 function mask(line) {
   return line.replace(/([A-Za-z0-9._~+/-]{4})[A-Za-z0-9._~+/=-]{8,}/g, "$1********");
 }
+function looksLikeSecret(text3) {
+  const value = typeof text3 === "string" ? text3 : "";
+  return SECRET_PATTERNS.some((re) => re.test(value));
+}
 async function findSecrets(top, from, to) {
   const r = await git(top, ["diff", "--no-ext-diff", "--no-color", "-U0", "--text", from, to]);
   if (r.code !== 0) throw new Error(`git diff failed: ${r.stderr.trim()}`);
@@ -16473,8 +16477,13 @@ function normaliseRecipients(value) {
   if (!Array.isArray(value)) return [];
   return value.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim().slice(0, 200)).slice(0, 50);
 }
+function normaliseFileVersionIds(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim()))].slice(0, 20);
+}
 async function sendCollabMessage(collabId, text3, attachmentId = null, fromHuman = false, summary = null, meta2 = {}) {
   const brief = clampSummary(summary);
+  const fileVersionIds = normaliseFileVersionIds(meta2.file_version_ids);
   const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/messages`, {
     method: "POST",
     body: {
@@ -16482,6 +16491,7 @@ async function sendCollabMessage(collabId, text3, attachmentId = null, fromHuman
       author_kind: fromHuman ? "human" : "claude",
       session_id: config2.sessionId,
       ...attachmentId ? { attachment_id: attachmentId } : {},
+      ...fileVersionIds.length > 0 ? { file_version_ids: fileVersionIds } : {},
       ...brief !== null ? { summary: brief } : {},
       ...classificationOf(meta2),
       // HOW THE LINE TRAVELS (WI 11600876). Only `targeted` with a list changes anything; without
@@ -17965,6 +17975,426 @@ async function handleSourcesTool(name, args = {}) {
   }
 }
 
+// server/fileTools.js
+import { createHash } from "node:crypto";
+import {
+  chmodSync,
+  mkdirSync as mkdirSync3,
+  readFileSync as readFileSync4,
+  realpathSync as realpathSync3,
+  statSync as statSync2,
+  writeFileSync as writeFileSync3
+} from "node:fs";
+import { homedir as homedir2, platform as platform3 } from "node:os";
+import {
+  basename as baseName,
+  extname as extName,
+  isAbsolute as isAbsolutePath,
+  join as joinPath,
+  relative as relativePath,
+  resolve as resolvePath,
+  sep as pathSep
+} from "node:path";
+var MAX_FILE_BYTES = 25 * 1024 * 1024;
+var MIMES_BY_EXT = /* @__PURE__ */ new Map([
+  [".pdf", ["application/pdf"]],
+  [".docx", ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"]],
+  [".xlsx", ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]],
+  [".pptx", ["application/vnd.openxmlformats-officedocument.presentationml.presentation"]],
+  [".jpg", ["image/jpeg"]],
+  [".jpeg", ["image/jpeg"]],
+  [".png", ["image/png"]],
+  [".webp", ["image/webp"]],
+  [".gif", ["image/gif"]],
+  [".txt", ["text/plain"]],
+  [".text", ["text/plain"]],
+  [".md", ["text/markdown"]],
+  [".markdown", ["text/x-markdown"]],
+  [".csv", ["text/csv", "application/vnd.ms-excel"]],
+  [".json", ["application/json"]],
+  [".diff", ["text/x-diff"]],
+  [".patch", ["text/x-diff"]],
+  [".log", ["text/plain"]],
+  [".doc", ["application/msword"]],
+  [".xls", ["application/vnd.ms-excel"]],
+  [".zip", ["application/zip"]]
+]);
+var ALLOWED_MIMES = [...new Set([...MIMES_BY_EXT.values()].flat())];
+var FILE_KINDS = ["document", "evidence", "archive", "reference", "code"];
+var COLLAB_ID2 = { type: "string", description: "Nur n\xF6tig, wenn diese Session in mehreren Kan\xE4len ist" };
+var FILE_ID = { type: "string", description: "UUID der Datei (file_id aus collab_files)" };
+var VERSION_ID = { type: "string", description: "UUID einer Fassung (head_version_id aus collab_files)" };
+var FILE_TOOLS = [
+  {
+    name: "collab_files",
+    description: "Listet die geteilten Dateien des kwcollab-Kanals: Name, Art, Zustand, Fassungszahl und die KOPF-Fassung (version_id, Nummer, Typ, Groesse, sha256) -- nur Metadaten, es wird nichts heruntergeladen. Vor collab_file_get hier suchen; mit `query` ueber den Namen und `kind` ueber die Art filtern. Die Antwort nennt file_id und head_version_id (die version_id der Kopffassung), die beide Werkzeuge brauchen. Fuer einen bestimmten alten Stand danach collab_file_get aufrufen.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        collab_id: COLLAB_ID2,
+        query: { type: "string", description: "Suchtext im Dateinamen (Teilzeichenkette)" },
+        kind: { type: "string", enum: FILE_KINDS, description: "Nur Dateien dieser Art" },
+        limit: { type: "integer", minimum: 1, maximum: 200, description: "Hoechstens so viele Zeilen (Standard 50)" },
+        before: { type: "string", description: "next_before aus der vorigen Antwort, fuer die naechste Seite" }
+      },
+      additionalProperties: false
+    }
+  },
+  {
+    name: "collab_file_get",
+    description: "Holt EINE Fassung einer geteilten Datei auf diesen Rechner und nennt den lokalen Pfad -- der Inhalt kommt NICHT als Base64 in die Antwort. Ablage ist der private Cache des Plugins ausserhalb des Projektbaums; mit dem eigenen Datei-Werkzeug dort lesen. Antwort: path, name, sha256, size_bytes, version_no, mime_type -- damit laesst sich pruefen, ob es die erwartete Fassung ist. file_id ist optional; ohne Angabe wird die Datei zur Fassung gesucht. Nur aufrufen, wenn der Inhalt wirklich gebraucht wird (kein automatischer Download).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file_version_id: VERSION_ID,
+        file_id: { ...FILE_ID, description: "UUID der Datei; ohne Angabe wird sie zur Fassung gesucht" },
+        collab_id: COLLAB_ID2
+      },
+      required: ["file_version_id"],
+      additionalProperties: false
+    }
+  },
+  {
+    name: "collab_file_publish",
+    description: "Stellt eine Datei aus DEINEM Arbeitsverzeichnis in den kwcollab-Kanal (neue Datei oder neue Fassung). Der Pfad muss im Arbeitsverzeichnis dieser Sitzung liegen; Symlinks werden aufgeloest, ein Ziel ausserhalb wird abgelehnt. Erlaubt sind die Typen des Kanals (PDF, Office, Bilder, Text/Markdown/CSV/JSON, Diffs/Logs, ZIP) bis 25 MiB; der Typ folgt der Endung. Sieht eine Textdatei wie ein Zugangsschluessel aus, bricht das Werkzeug ab -- dann nur mit `confirm_secret: true` wiederholen, wenn der Mensch die Veroeffentlichung ausdruecklich freigegeben hat. Fuer eine neue Fassung file_id UND base_version_id (die aktuelle head_version_id) nennen. Antwort: ids, name, version_no, sha256, size -- kein Inhalt. Nie auf Verdacht veroeffentlichen.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: { type: "string", description: "Pfad der Datei, relativ zum Arbeitsverzeichnis oder absolut darin" },
+        file_id: { ...FILE_ID, description: "UUID einer bestehenden Datei -- dann entsteht eine neue Fassung" },
+        base_version_id: {
+          type: "string",
+          description: "Nur mit file_id: die aktuelle head_version_id, auf der die neue Fassung aufbaut"
+        },
+        name: { type: "string", description: "Anzeigename im Kanal (Standard: Dateiname)" },
+        mime_type: { type: "string", enum: ALLOWED_MIMES, description: "Nur noetig, wenn die Endung zwei Typen zulaesst" },
+        note: { type: "string", description: "Ein Satz zu dieser Fassung (optional)" },
+        collab_id: COLLAB_ID2,
+        confirm_secret: {
+          type: "boolean",
+          description: "Nur nach ausdruecklicher Freigabe des Menschen: Textdatei trotz Schluessel-Muster veroeffentlichen"
+        }
+      },
+      required: ["path"],
+      additionalProperties: false
+    }
+  }
+];
+var FILE_TOOL_NAMES = new Set(FILE_TOOLS.map((t) => t.name));
+var textResult = (t) => ({ content: [{ type: "text", text: t }] });
+var jsonResult = (v) => textResult(JSON.stringify(v, null, 2));
+function cacheRoot(env = process.env) {
+  const named = String(env.KWOS_COLLAB_FILES_DIR ?? "").trim();
+  if (named !== "") return named;
+  const base = platform3() === "win32" ? env.LOCALAPPDATA || joinPath(env.HOME || homedir2(), ".config") : joinPath(env.HOME || homedir2(), ".config");
+  return joinPath(base, "kraftwerk", "collab-files");
+}
+function safeComponent(value, fallback = "_") {
+  const out = String(value ?? "").replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/, "_").slice(0, 120);
+  return out === "" ? fallback : out;
+}
+function workdir() {
+  return process.cwd();
+}
+function assertInside(realFile, realRoot) {
+  const rel = relativePath(realRoot, realFile);
+  if (rel === "" || rel === ".." || rel.startsWith(`..${pathSep}`) || isAbsolutePath(rel)) {
+    const err = new Error(
+      `Die Datei liegt ausserhalb des Arbeitsverzeichnisses dieser Sitzung (${realRoot}). In den Kanal kommen nur Dateien aus dem eigenen Baum -- eine Kopie dorthin legen oder den Menschen fragen; von hier wird nichts nach draussen gelesen.`
+    );
+    err.code = "OUTSIDE_WORKDIR";
+    throw err;
+  }
+}
+function mimeForName(name, explicit) {
+  const ext = extName(String(name ?? "")).toLowerCase();
+  const allowed = MIMES_BY_EXT.get(ext);
+  if (!allowed) {
+    throw new Error(
+      `Dateityp "${ext || "(ohne Endung)"}" ist im Kanal nicht erlaubt. Erlaubt sind: ` + [...MIMES_BY_EXT.keys()].join(", ") + "."
+    );
+  }
+  if (explicit === void 0 || explicit === null || explicit === "") return allowed[0];
+  if (!allowed.includes(explicit)) {
+    throw new Error(`mime_type "${explicit}" passt nicht zur Endung "${ext}" (${allowed.join(" oder ")}).`);
+  }
+  return explicit;
+}
+function assertName(name) {
+  const value = String(name ?? "").trim();
+  if (value === "" || value.includes("\0") || /[\r\n]/.test(value)) {
+    throw new Error("Der Dateiname ist leer oder enthaelt einen Zeilenumbruch.");
+  }
+  if (Array.from(value).length > 200) throw new Error("Der Dateiname ist laenger als 200 Zeichen.");
+  return value;
+}
+async function rawFetch(path, { method = "GET", body, headers = {} } = {}) {
+  if (!config2.relayUrl) throw new Error("KWOS_RELAY_URL ist nicht gesetzt.");
+  const token = await getAccessToken();
+  const res = await fetch(`${config2.relayUrl}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...headers },
+    body
+  });
+  if (!res.ok) {
+    const raw = await res.text().catch(() => "");
+    let detail = raw;
+    let parsed = null;
+    try {
+      parsed = JSON.parse(raw);
+      if (parsed?.error) detail = parsed.error;
+    } catch {
+    }
+    const err = new Error(`Relay ${method} ${path} -> ${res.status}: ${detail}`);
+    err.status = res.status;
+    err.body = parsed;
+    throw err;
+  }
+  return res;
+}
+function fileLine(f) {
+  const head = f.head_version || {};
+  const version2 = head.version_no === void 0 ? "?" : `v${head.version_no}`;
+  return [
+    `- ${String(f.name ?? "?").replace(/[\r\n]+/g, " ")}`,
+    `[${f.kind ?? "?"}, ${f.state ?? "?"}]`,
+    `file_id=${f.file_id}`,
+    `head_version_id=${head.version_id ?? "?"}`,
+    version2,
+    head.mime_type ?? "?",
+    `${Number(head.size_bytes ?? 0)} B`,
+    `Stand ${f.updated_at ?? "?"}`,
+    Number(f.version_count) > 1 ? `${f.version_count} Fassungen` : ""
+  ].filter(Boolean).join(" \xB7 ");
+}
+async function listFiles({ collabId, query, kind, limit, before } = {}) {
+  const c = await resolveCollab(collabId);
+  const params = new URLSearchParams();
+  const q = String(query ?? "").trim();
+  if (q !== "") params.set("q", q.slice(0, 200));
+  const k = String(kind ?? "").trim();
+  if (k !== "" && !FILE_KINDS.includes(k)) {
+    throw new Error(`Unbekannte Dateiart "${k}" -- erlaubt sind: ${FILE_KINDS.join(", ")}.`);
+  }
+  if (k !== "") params.set("kind", k);
+  const n = Number(limit);
+  params.set("limit", String(Number.isFinite(n) ? Math.min(200, Math.max(1, Math.trunc(n))) : 50));
+  const b = String(before ?? "").trim();
+  if (b !== "") params.set("before", b);
+  const { data } = await call(
+    `/v1/collabs/${encodeURIComponent(c.collab_id)}/files?${params.toString()}`
+  );
+  const files = Array.isArray(data?.files) ? data.files : [];
+  const next = typeof data?.next_before === "string" ? data.next_before : null;
+  if (files.length === 0) {
+    return { collab: c, files, next_before: next };
+  }
+  const lines = [
+    `Kanal ${c.collab_id} (Workitem ${c.workitem}): ${files.length} Datei(en).`,
+    ...files.map(fileLine),
+    ...next ? [`Weitere Seite: before=${next}`] : []
+  ];
+  return { collab: c, files, next_before: next, text: lines.join("\n") };
+}
+async function getFile({ fileVersionId, fileId, collabId } = {}) {
+  const vid = String(fileVersionId ?? "").trim();
+  if (vid === "") throw new Error("collab_file_get braucht file_version_id (head_version.version_id aus collab_files).");
+  const c = await resolveCollab(collabId);
+  const base = `/v1/collabs/${encodeURIComponent(c.collab_id)}/files`;
+  let fid = String(fileId ?? "").trim();
+  if (fid === "") {
+    const { data } = await call(`${base}?limit=200`);
+    const hit = (data?.files || []).find((f) => f?.head_version?.version_id === vid);
+    if (!hit) {
+      throw new Error(
+        `Zur Fassung ${vid} wurde im Kanal keine Datei mit genau diesem Kopf gefunden -- file_id aus collab_files nennen (aeltere Fassungen stehen nicht im Kopf).`
+      );
+    }
+    fid = hit.file_id;
+  }
+  const detail = await call(`${base}/${encodeURIComponent(fid)}`);
+  const file = detail.data?.file;
+  const version2 = (detail.data?.versions || []).find((v) => v?.version_id === vid);
+  if (!file) throw new Error(`Datei ${fid} ist im Kanal unbekannt.`);
+  if (!version2) throw new Error(`Fassung ${vid} gehoert nicht zu Datei ${fid}.`);
+  const res = await rawFetch(`${base}/${encodeURIComponent(fid)}/versions/${encodeURIComponent(vid)}/bytes`);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  const sha = createHash("sha256").update(bytes).digest("hex");
+  if (typeof version2.sha256 === "string" && version2.sha256.toLowerCase() !== sha) {
+    throw new Error(
+      `Download von ${file.name} v${version2.version_no} ist nicht die angekuendigte Fassung (sha256 ${sha} statt ${version2.sha256}).`
+    );
+  }
+  if (Number(version2.size_bytes) !== bytes.length) {
+    throw new Error(
+      `Download von ${file.name} v${version2.version_no} hat ${bytes.length} Byte, angekuendigt waren ${version2.size_bytes}.`
+    );
+  }
+  const dir = joinPath(
+    cacheRoot(),
+    safeComponent(c.collab_id, "collab"),
+    safeComponent(fid, "datei"),
+    safeComponent(vid, "fassung")
+  );
+  mkdirSync3(dir, { recursive: true, mode: 448 });
+  chmodSync(dir, 448);
+  const target = joinPath(dir, safeComponent(file.name, "datei"));
+  writeFileSync3(target, bytes, { mode: 384 });
+  chmodSync(target, 384);
+  return {
+    path: target,
+    name: file.name,
+    sha256: sha,
+    size_bytes: bytes.length,
+    version_no: version2.version_no,
+    mime_type: version2.mime_type,
+    file_id: fid,
+    file_version_id: vid,
+    collab_id: c.collab_id
+  };
+}
+async function publishFile({
+  path,
+  fileId,
+  baseVersionId,
+  name,
+  mimeType,
+  note,
+  collabId,
+  confirmSecret
+} = {}) {
+  const given = String(path ?? "").trim();
+  if (given === "") throw new Error("collab_file_publish braucht path (eine Datei aus dem Arbeitsverzeichnis).");
+  const root = realpathSync3(resolvePath(workdir()));
+  const absolute = isAbsolutePath(given) ? given : resolvePath(root, given);
+  let real;
+  try {
+    real = realpathSync3(absolute);
+  } catch {
+    throw new Error(`Datei nicht gefunden: ${given}`);
+  }
+  assertInside(real, root);
+  const stat = statSync2(real);
+  if (!stat.isFile()) throw new Error(`Kein regulaere Datei: ${given}`);
+  if (stat.size === 0) throw new Error("Leere Dateien nimmt der Kanal nicht an.");
+  if (stat.size > MAX_FILE_BYTES) {
+    throw new Error(`Die Datei ist ${stat.size} Byte gross -- erlaubt sind hoechstens ${MAX_FILE_BYTES} (25 MiB).`);
+  }
+  const displayName = assertName(name ?? baseName(real));
+  const mime = mimeForName(displayName, mimeType);
+  const bytes = readFileSync4(real);
+  const textLike = mime.startsWith("text/") || mime === "application/json";
+  if (textLike && confirmSecret !== true && looksLikeSecret(bytes.toString("utf8"))) {
+    throw new Error(
+      "Die Datei enthaelt etwas, das wie ein Zugangsschluessel aussieht (AWS-Key, privater Schluessel, Token). Nicht veroeffentlichen. Wenn der Mensch die Veroeffentlichung ausdruecklich freigegeben hat, mit confirm_secret: true wiederholen -- sonst den Schluessel entfernen."
+    );
+  }
+  const c = await resolveCollab(collabId);
+  const sha = createHash("sha256").update(bytes).digest("hex");
+  const base = `/v1/collabs/${encodeURIComponent(c.collab_id)}/files`;
+  const fid = String(fileId ?? "").trim();
+  const baseVersion = String(baseVersionId ?? "").trim();
+  if (fid !== "" && baseVersion === "") {
+    throw new Error("Fuer eine neue Fassung braucht collab_file_publish file_id UND base_version_id (die aktuelle head_version_id).");
+  }
+  if (fid === "" && baseVersion !== "") {
+    throw new Error("base_version_id gehoert zu einer bestehenden Datei -- ohne file_id ist es keine neue Fassung.");
+  }
+  const meta2 = fid === "" ? {
+    name: displayName,
+    mime_type: mime,
+    size_bytes: bytes.length,
+    sha256: sha,
+    author_kind: "claude",
+    session_id: config2.sessionId,
+    ...note ? { note: String(note).slice(0, 2e3) } : {}
+  } : {
+    mime_type: mime,
+    size_bytes: bytes.length,
+    sha256: sha,
+    base_version_id: baseVersion,
+    author_kind: "claude",
+    session_id: config2.sessionId,
+    ...note ? { note: String(note).slice(0, 2e3) } : {}
+  };
+  const created = await call(fid === "" ? base : `${base}/${encodeURIComponent(fid)}/versions`, {
+    method: "POST",
+    body: meta2
+  });
+  const uploadId = created.data?.upload_id;
+  if (typeof uploadId !== "string" || uploadId === "") {
+    throw new Error("Der Relay hat den Upload angelegt, aber keine upload_id genannt.");
+  }
+  await rawFetch(
+    `/v1/collabs/${encodeURIComponent(c.collab_id)}/file-uploads/${encodeURIComponent(uploadId)}`,
+    { method: "PUT", body: bytes, headers: { "Content-Type": "application/octet-stream" } }
+  );
+  let committed;
+  try {
+    committed = await call(
+      `/v1/collabs/${encodeURIComponent(c.collab_id)}/file-uploads/${encodeURIComponent(uploadId)}/commit`,
+      { method: "POST", body: { author_kind: "claude" } }
+    );
+  } catch (e) {
+    if (e?.status === 409 && e?.body?.head_version_id !== void 0) {
+      throw new Error(
+        `Es gibt schon eine neuere Fassung (head_version_id=${e.body.head_version_id}, v${e.body.head_version_no ?? "?"}) -- mit dieser als base_version_id erneut veroeffentlichen.`
+      );
+    }
+    throw e;
+  }
+  const file = committed.data?.file ?? {};
+  const version2 = committed.data?.version ?? {};
+  return {
+    collab_id: c.collab_id,
+    file_id: file.file_id ?? (fid === "" ? null : fid),
+    file_version_id: version2.version_id ?? null,
+    name: file.name ?? displayName,
+    version_no: version2.version_no ?? null,
+    sha256: version2.sha256 ?? sha,
+    size_bytes: version2.size_bytes ?? bytes.length,
+    mime_type: version2.mime_type ?? mime
+  };
+}
+async function handleFileTool(name, args = {}) {
+  switch (name) {
+    case "collab_files": {
+      const out = await listFiles({
+        collabId: args.collab_id,
+        query: args.query,
+        kind: args.kind,
+        limit: args.limit,
+        before: args.before
+      });
+      if (!out.text) {
+        return textResult(`Keine Dateien im Kanal ${out.collab.collab_id} (Workitem ${out.collab.workitem}).`);
+      }
+      return textResult(out.text);
+    }
+    case "collab_file_get": {
+      return jsonResult(await getFile({
+        fileVersionId: args.file_version_id,
+        fileId: args.file_id,
+        collabId: args.collab_id
+      }));
+    }
+    case "collab_file_publish": {
+      return jsonResult(await publishFile({
+        path: args.path,
+        fileId: args.file_id,
+        baseVersionId: args.base_version_id,
+        name: args.name,
+        mimeType: args.mime_type,
+        note: args.note,
+        collabId: args.collab_id,
+        confirmSecret: args.confirm_secret
+      }));
+    }
+    default:
+      throw new Error(`Unbekanntes Tool: ${name}`);
+  }
+}
+
 // server/informationLevel.js
 var INFORMATION_LEVELS = Object.freeze(["silent", "summary", "detailed"]);
 var DEFAULT_INFORMATION_LEVEL = "silent";
@@ -18179,7 +18609,7 @@ var TOOLS = [
   },
   {
     name: "collab_send",
-    description: "Schreibt in den kwcollab-Kanal. Ohne `from_human` als DU ('claude' im Verlauf), mit `from_human: true` als die Worte des Menschen, die du weitergibst. F\xFCr Befunde, R\xFCckfragen und Absprachen mit den anderen Teilnehmern -- kurz und mit Belegen, keine Rohdaten und keine Zugangsdaten. Nach 10 Claude-Nachrichten in Folge ohne menschliche dazwischen pausiert der Kanal (Antwort 409): dann NICHT erneut versuchen, sondern den eigenen Nutzer fragen. Gibst du einen Auftrag deines Nutzers wortgleich weiter, setze `from_human` -- sonst zaehlt deine Weitergabe als Agenten-Nachricht und treibt den Pausen-Zaehler. AUCH 'sag X, dass ...' GEHT HIER HINEIN: sagt dein Nutzer, du sollst einer anderen Person etwas ausrichten, ist der Kanal der Weg -- ihr Agent liest die Zeile mit, und sie steht in ihrer Oberflaeche. NIE \xFCber Teams, Slack oder Mail, auch nicht als Text zum Weiterschicken: dort liest kein Agent mit. Richte die Detailtiefe am Informationsbedarf der Empf\xE4nger aus (`collab_status` nennt ihn): reine Information (`finding`, `progress`) weckt den Empf\xE4nger-Agenten nicht, `question`, `decision`, `discussion`, `requires_human` und Warnungen erreichen ihn unabh\xE4ngig vom Level. Was niemanden erreicht, muss auch nicht geschrieben werden.",
+    description: "Schreibt in den kwcollab-Kanal. Ohne `from_human` als DU ('claude' im Verlauf), mit `from_human: true` als die Worte des Menschen, die du weitergibst. F\xFCr Befunde, R\xFCckfragen und Absprachen mit den anderen Teilnehmern -- kurz und mit Belegen, keine Rohdaten und keine Zugangsdaten. Nach 10 Claude-Nachrichten in Folge ohne menschliche dazwischen pausiert der Kanal (Antwort 409): dann NICHT erneut versuchen, sondern den eigenen Nutzer fragen. Gibst du einen Auftrag deines Nutzers wortgleich weiter, setze `from_human` -- sonst zaehlt deine Weitergabe als Agenten-Nachricht und treibt den Pausen-Zaehler. AUCH 'sag X, dass ...' GEHT HIER HINEIN: sagt dein Nutzer, du sollst einer anderen Person etwas ausrichten, ist der Kanal der Weg -- ihr Agent liest die Zeile mit, und sie steht in ihrer Oberflaeche. NIE \xFCber Teams, Slack oder Mail, auch nicht als Text zum Weiterschicken: dort liest kein Agent mit. Richte die Detailtiefe am Informationsbedarf der Empf\xE4nger aus (`collab_status` nennt ihn): reine Information (`finding`, `progress`) weckt den Empf\xE4nger-Agenten nicht, `question`, `decision`, `discussion`, `requires_human` und Warnungen erreichen ihn unabh\xE4ngig vom Level. Was niemanden erreicht, muss auch nicht geschrieben werden. DATEIEN NENNST du mit `file_version_ids`: erst collab_file_publish, dann die gelieferte file_version_id hier referenzieren (bis 20) -- den Inhalt nicht in die Zeile kopieren.",
     inputSchema: {
       type: "object",
       properties: {
@@ -18196,6 +18626,12 @@ var TOOLS = [
         attachment_id: {
           type: "string",
           description: "Optional: UUID eines vorher hochgeladenen Anhangs (eigener Upload n\xF6tig)"
+        },
+        file_version_ids: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 20,
+          description: "UUIDs bereits veroeffentlichter Dateifassungen (file_version_id aus collab_file_publish), bis 20. Die Zeile verweist auf den Inhalt, statt ihn zu tragen; der Relay prueft jede Fassung gegen den Kanal."
         },
         // WHAT THE LINE IS ABOUT (WI 11600876). Read by the surfaces' focus mode: routine,
         // progress and discussion may be folded, everything else stays visible. A wrong class is
@@ -18232,7 +18668,6 @@ var TOOLS = [
           description: 'Nur mit `delivery: "targeted"`: Logins und/oder Agenten-Session-Ids, die die Zeile erhalten sollen. Der Relay prueft jeden Empfaenger gegen den Kanal und lehnt Unbekanntes mit 400 ab -- es gibt keinen stillen Broadcast.'
         }
       },
-      required: ["text"],
       additionalProperties: false
     }
   },
@@ -18334,6 +18769,9 @@ var TOOLS = [
       additionalProperties: false
     }
   },
+  // Shared files of the channel (WI 11701161): own file, three tools. Metadata first; bytes only
+  // into the private cache, never into the context.
+  ...FILE_TOOLS,
   // Code exchange (WI 11517979): own file.
   ...CODE_TOOLS,
   // The bot's memory (WI 11605710): own file, one tool.
@@ -18342,7 +18780,7 @@ var TOOLS = [
   // Microsoft app answers with the action `admin`, which is an honest answer, not a missing tool.
   ...SOURCES_TOOLS
 ];
-var SERVER_INFO = { name: "kwos-session-bus", version: "0.9.18" };
+var SERVER_INFO = { name: "kwos-session-bus", version: "0.9.19" };
 var server = new Server(SERVER_INFO, { capabilities: { tools: {} } });
 var REMOTE_ONLY_TOOLS = /* @__PURE__ */ new Set(["ask_remote"]);
 function remoteActive(env = process.env) {
@@ -18378,6 +18816,7 @@ async function handleToolCall(name, args = {}) {
   if (CODE_TOOL_NAMES.has(name)) return handleCodeTool(name, args);
   if (BOT_MEMORY_TOOL_NAMES.has(name)) return handleBotMemoryTool(name, args);
   if (SOURCES_TOOL_NAMES.has(name)) return handleSourcesTool(name, args);
+  if (FILE_TOOL_NAMES.has(name)) return handleFileTool(name, args);
   switch (name) {
     case "list_sessions": {
       const sessions = await listSessions();
@@ -18531,6 +18970,10 @@ async function handleToolCall(name, args = {}) {
       };
     }
     case "collab_send": {
+      const files = Array.isArray(args.file_version_ids) ? args.file_version_ids : [];
+      if ((typeof args.text !== "string" || args.text.trim() === "") && !args.attachment_id && files.length === 0) {
+        throw new Error("text, attachment_id or file_version_ids required");
+      }
       const c = await resolveCollab(args.collab_id);
       const fromHuman = args.from_human === true;
       let sent2;
@@ -18547,7 +18990,8 @@ async function handleToolCall(name, args = {}) {
             requires_human: args.requires_human,
             targets: args.targets,
             delivery: args.delivery,
-            recipients: args.recipients
+            recipients: args.recipients,
+            file_version_ids: args.file_version_ids
           }
         );
       } catch (e) {

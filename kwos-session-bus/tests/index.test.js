@@ -238,7 +238,8 @@ test("collab_send bietet die Kurzform an -- und verlangt sie nicht (WI 11538037)
   assert.equal(tool.inputSchema.properties.summary.type, "string");
   // Eine Pflicht waere ein Bruch: eine kurze Nachricht braucht keine Kurzform, und ein Agent, der
   // sie vergisst, soll nicht am Schema scheitern -- der Kanal leitet sie dann aus dem Text ab.
-  assert.deepEqual(tool.inputSchema.required, ["text"]);
+  // `text` is no longer the only content: a line may carry file references (WI 11701161).
+  assert.ok(!(tool.inputSchema.required ?? []).includes("text"));
   assert.match(tool.inputSchema.properties.summary.description, /280/);
 });
 
@@ -256,7 +257,7 @@ test("collab_send bietet die semantischen Felder an -- und verlangt keines (WI 1
   assert.equal(tool.inputSchema.properties.recipients.type, "array");
   // Ein Pflichtfeld waere ein Bruch: eine Zeile ohne Klasse ist sichtbar, und ein Agent, der die
   // Klasse vergisst, soll nicht am Schema scheitern.
-  assert.deepEqual(tool.inputSchema.required, ["text"]);
+  assert.ok(!(tool.inputSchema.required ?? []).includes("text"));
 });
 
 test("collab_send sagt bei 429, wann DIESER Agent wieder darf -- ohne dass ein Mensch etwas tut", async () => {

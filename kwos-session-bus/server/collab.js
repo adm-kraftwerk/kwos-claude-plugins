@@ -342,10 +342,26 @@ export function normaliseRecipients(value) {
     .slice(0, 50);
 }
 
+/**
+ * File version references a message may carry (WI 11701161): unique strings, at most 20.
+ *
+ * The relay validates them as UUIDs and refuses more than twenty (`COLLAB_FILE_REFS_MAX`); the
+ * ceiling is applied here too so an overlong list loses the tail instead of the whole line. A
+ * reference is a VERSION, not a file: the same file may appear in a conversation at two stands.
+ */
+export function normaliseFileVersionIds(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim()))]
+    .slice(0, 20);
+}
+
 export async function sendCollabMessage(
   collabId, text, attachmentId = null, fromHuman = false, summary = null, meta = {},
 ) {
   const brief = clampSummary(summary);
+  // References to published file versions (WI 11701161). `attachment_id` stays for older clients;
+  // a version reference is the new form and may travel beside it.
+  const fileVersionIds = normaliseFileVersionIds(meta.file_version_ids);
   const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/messages`, {
     method: "POST",
     body: {
@@ -353,6 +369,7 @@ export async function sendCollabMessage(
       author_kind: fromHuman ? "human" : "claude",
       session_id: config.sessionId,
       ...(attachmentId ? { attachment_id: attachmentId } : {}),
+      ...(fileVersionIds.length > 0 ? { file_version_ids: fileVersionIds } : {}),
       ...(brief !== null ? { summary: brief } : {}),
       ...classificationOf(meta),
       // HOW THE LINE TRAVELS (WI 11600876). Only `targeted` with a list changes anything; without
