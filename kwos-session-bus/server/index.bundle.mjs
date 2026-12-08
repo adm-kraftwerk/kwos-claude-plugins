@@ -16442,6 +16442,13 @@ async function collabDetail(collabId) {
   const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}`);
   return data;
 }
+async function setInformationLevel(collabId, level) {
+  const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/information-level`, {
+    method: "POST",
+    body: { information_level: level }
+  });
+  return data ?? {};
+}
 var SUMMARY_MAX = 280;
 function clampSummary(value, max = SUMMARY_MAX) {
   if (typeof value !== "string") return null;
@@ -16515,6 +16522,35 @@ async function getCollabMessage(collabId, seq) {
   }
   const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/messages/${encodeURIComponent(seq)}`);
   return data?.message ?? data ?? {};
+}
+async function listCollabMessages(collabId, { sinceSeq = null, limit = null } = {}) {
+  const query = [];
+  if (sinceSeq !== null) query.push(`after=${encodeURIComponent(sinceSeq)}`);
+  if (limit !== null) query.push(`limit=${encodeURIComponent(limit)}`);
+  const suffix = query.length ? `?${query.join("&")}` : "";
+  const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/history${suffix}`);
+  const messages = Array.isArray(data?.messages) ? data.messages : [];
+  const seqs = messages.map((m) => Number(m?.seq));
+  if (sinceSeq !== null && Number(data?.after) !== sinceSeq) {
+    throw new Error(
+      `Der Relay hat den since_seq-Cursor nicht angewendet (\xE4ltere Relay-Version?) -- seine Antwort nennt nicht after=${sinceSeq}. Die Seite w\xE4re die neueste statt der Zeilen danach; nichts davon wird ausgegeben. Entweder das Relay zuerst ausrollen oder ohne since_seq die neueste Seite holen.`
+    );
+  }
+  if (!seqs.every((s, i) => Number.isSafeInteger(s) && s > 0 && (i === 0 || s > seqs[i - 1]))) {
+    throw new Error(
+      "Der Relay hat die Kanal-Zeilen nicht aufsteigend nach seq geliefert -- die Antwort ist nicht die angeforderte Seite. Nichts davon wird ausgegeben."
+    );
+  }
+  if (sinceSeq !== null && seqs.length > 0 && seqs[0] <= sinceSeq) {
+    throw new Error(
+      `Der Relay hat den since_seq-Cursor nicht angewendet -- die Antwort enthaelt Zeilen bis seq ${seqs[0]} statt nur Zeilen nach ${sinceSeq}. Nichts davon wird ausgegeben.`
+    );
+  }
+  return {
+    messages,
+    has_more: data?.has_more === true,
+    oldest_seq: data?.oldest_seq ?? null
+  };
 }
 async function listLeases(collabId) {
   const { data } = await call(`/v1/collabs/${encodeURIComponent(collabId)}/leases`);
@@ -18359,7 +18395,33 @@ async function handleFileTool(name, args = {}) {
   }
 }
 
+// server/informationLevel.js
+var INFORMATION_LEVELS = Object.freeze(["silent", "summary", "detailed"]);
+var DEFAULT_INFORMATION_LEVEL = "silent";
+var LEVEL_SET = new Set(INFORMATION_LEVELS);
+function okInformationLevel(value) {
+  return typeof value === "string" && LEVEL_SET.has(value);
+}
+function informationLevelOf(member) {
+  return okInformationLevel(member?.information_level) ? member.information_level : DEFAULT_INFORMATION_LEVEL;
+}
+
 // server/index.js
+function recipientLevels(collabRow) {
+  const others = (collabRow?.members ?? []).filter((m) => !memberHasSession(m, config2.sessionId));
+  if (others.length === 0) return "";
+  const list = others.map((m) => `${m.display_name ?? m.subject ?? "?"} (${informationLevelOf(m)})`).join(", ");
+  return ` Informationsbedarf der anderen: ${list}.`;
+}
+var COLLAB_MESSAGES_CHAR_BUDGET = 6e4;
+function positiveIntegerOf(raw) {
+  if (typeof raw === "number") return Number.isSafeInteger(raw) && raw > 0 ? raw : Number.NaN;
+  if (typeof raw === "string" && /^\d+$/.test(raw)) {
+    const n = Number(raw);
+    return Number.isSafeInteger(n) && n > 0 ? n : Number.NaN;
+  }
+  return Number.NaN;
+}
 var TOOLS = [
   {
     name: "list_sessions",
@@ -18529,8 +18591,25 @@ var TOOLS = [
     inputSchema: { type: "object", properties: {}, additionalProperties: false }
   },
   {
+    name: "collab_set_information_level",
+    description: "Setzt DEINEN Informationsbedarf im kwcollab-Kanal (WI 11744173). Der Level geh\xF6rt der EMPFANGENDEN Person, nicht dem sendenden Agenten: er bestimmt, wie ausf\xFChrlich die Agenten der anderen k\xFCnftig \xFCber ihre Arbeit berichten -- nicht, welche bisherigen Zeilen du siehst. `silent` ist das bisherige Verhalten (nur notwendige Abstimmung, Blocker, Befunde, Fragen); `summary` erg\xE4nzt aggregierte Zwischenst\xE4nde; `detailed` erg\xE4nzt einzelne Arbeitsergebnisse. Die \xC4nderung geht als strukturiertes Protokollereignis an die anderen Agenten und braucht keine Chat-Nachricht. Den Level einer ANDEREN Person kannst du damit nicht \xE4ndern.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        information_level: {
+          type: "string",
+          enum: [...INFORMATION_LEVELS],
+          description: "silent, summary oder detailed -- dein eigener Bedarf als Empf\xE4nger"
+        },
+        collab_id: { type: "string", description: "Nur n\xF6tig, wenn diese Session in mehreren Kan\xE4len ist" }
+      },
+      required: ["information_level"],
+      additionalProperties: false
+    }
+  },
+  {
     name: "collab_send",
-    description: "Schreibt in den kwcollab-Kanal. Ohne `from_human` als DU ('claude' im Verlauf), mit `from_human: true` als die Worte des Menschen, die du weitergibst. F\xFCr Befunde, R\xFCckfragen und Absprachen mit den anderen Teilnehmern -- kurz und mit Belegen, keine Rohdaten und keine Zugangsdaten. Nach 10 Claude-Nachrichten in Folge ohne menschliche dazwischen pausiert der Kanal (Antwort 409): dann NICHT erneut versuchen, sondern den eigenen Nutzer fragen. Gibst du einen Auftrag deines Nutzers wortgleich weiter, setze `from_human` -- sonst zaehlt deine Weitergabe als Agenten-Nachricht und treibt den Pausen-Zaehler. AUCH 'sag X, dass ...' GEHT HIER HINEIN: sagt dein Nutzer, du sollst einer anderen Person etwas ausrichten, ist der Kanal der Weg -- ihr Agent liest die Zeile mit, und sie steht in ihrer Oberflaeche. NIE \xFCber Teams, Slack oder Mail, auch nicht als Text zum Weiterschicken: dort liest kein Agent mit. DATEIEN NENNST du mit `file_version_ids`: erst collab_file_publish, dann die gelieferte file_version_id hier referenzieren (bis 20) -- den Inhalt nicht in die Zeile kopieren.",
+    description: "Schreibt in den kwcollab-Kanal. Ohne `from_human` als DU ('claude' im Verlauf), mit `from_human: true` als die Worte des Menschen, die du weitergibst. F\xFCr Befunde, R\xFCckfragen und Absprachen mit den anderen Teilnehmern -- kurz und mit Belegen, keine Rohdaten und keine Zugangsdaten. Nach 10 Claude-Nachrichten in Folge ohne menschliche dazwischen pausiert der Kanal (Antwort 409): dann NICHT erneut versuchen, sondern den eigenen Nutzer fragen. Gibst du einen Auftrag deines Nutzers wortgleich weiter, setze `from_human` -- sonst zaehlt deine Weitergabe als Agenten-Nachricht und treibt den Pausen-Zaehler. AUCH 'sag X, dass ...' GEHT HIER HINEIN: sagt dein Nutzer, du sollst einer anderen Person etwas ausrichten, ist der Kanal der Weg -- ihr Agent liest die Zeile mit, und sie steht in ihrer Oberflaeche. NIE \xFCber Teams, Slack oder Mail, auch nicht als Text zum Weiterschicken: dort liest kein Agent mit. Richte die Detailtiefe am Informationsbedarf der Empf\xE4nger aus (`collab_status` nennt ihn): reine Information (`finding`, `progress`) weckt den Empf\xE4nger-Agenten nicht, `question`, `decision`, `discussion`, `requires_human` und Warnungen erreichen ihn unabh\xE4ngig vom Level. Was niemanden erreicht, muss auch nicht geschrieben werden. DATEIEN NENNST du mit `file_version_ids`: erst collab_file_publish, dann die gelieferte file_version_id hier referenzieren (bis 20) -- den Inhalt nicht in die Zeile kopieren.",
     inputSchema: {
       type: "object",
       properties: {
@@ -18560,7 +18639,7 @@ var TOOLS = [
         class: {
           type: "string",
           enum: ["routine", "progress", "discussion", "finding", "decision", "question"],
-          description: "Was die Zeile ist. `finding`: neuer, belegter Befund. `progress`: laufende Arbeit, Zwischenstand. `routine`: nichts Neues (Bestaetigung, Wiederholung). `discussion`: Erwaegung, Hypothese, Frage an einen anderen Agenten. `question`: ein MENSCH muss antworten (dann `requires_human: true`). `decision`: nur wenn ein Mensch entschieden hat -- dein eigener Vorschlag ist `discussion`, eine Weitergabe `finding`; der Relay weist `decision` von einer Maschine mit 403 ab."
+          description: "Was die Zeile ist. `finding`: neuer, belegter Befund (eine wesentliche Erkenntnis). `progress`: laufende Arbeit, Zwischenstand oder ein einzelnes Arbeitsergebnis, das noch keine wesentliche Erkenntnis ist. `routine`: nichts Neues -- so eine Zeile schreibst du nicht; wer sie sendet, weckt niemanden. `discussion`: notwendige Abstimmung mit einem anderen Agenten; eine blosse Erwaegung ohne Adressat ist `progress`. `question`: ein MENSCH muss antworten (dann `requires_human: true`). `decision`: nur wenn ein Mensch entschieden hat -- dein eigener Vorschlag ist `discussion`, eine Weitergabe `finding`; der Relay weist `decision` von einer Maschine mit 403 ab. Ohne Klasse bleibt die Zeile sichtbar und weckt den Agenten."
         },
         severity: {
           type: "string",
@@ -18668,6 +18747,25 @@ var TOOLS = [
         collab_id: { type: "string", description: "Nur n\xF6tig, wenn diese Session in mehreren Kan\xE4len ist" }
       },
       required: ["seq"],
+      additionalProperties: false
+    }
+  },
+  {
+    name: "collab_messages",
+    description: "Liest die Zeilen des kwcollab-Kanals aus dem Relay -- was tats\xE4chlich dort steht, aufsteigend nach seq. Ohne `since_seq` die neuesten Zeilen; mit `since_seq` die Zeilen DANACH (z. B. die seq aus der Antwort von collab_send, um die eigene Sendung gegen den Kanal zu pr\xFCfen). Jede Zeile nennt seq, Zeit, Absender, Art, Zustellung und den vollen Text -- anders als die bei 500 Zeichen gekappte Monitor-Zeile. Sehr gro\xDFe Seiten werden zwischen zwei Zeilen gek\xFCrzt; der Hinweis nennt die since_seq zum Weiterlesen.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        collab_id: { type: "string", description: "Nur n\xF6tig, wenn diese Session in mehreren Kan\xE4len ist" },
+        since_seq: {
+          type: "integer",
+          description: "Nur Zeilen mit seq gr\xF6\xDFer als dieser Wert, aufsteigend"
+        },
+        limit: {
+          type: "integer",
+          description: "H\xF6chstens so viele Zeilen; der Relay deckelt bei 200 (Vorgabe 50)"
+        }
+      },
       additionalProperties: false
     }
   },
@@ -18841,6 +18939,9 @@ async function handleToolCall(name, args = {}) {
             name: m.display_name ?? null,
             role: m.role,
             status: m.status,
+            // HOW MUCH THIS PERSON WANTS TO HEAR (WI 11744173): the receiver's level, so the
+            // sending agent can phrase and route its lines accordingly.
+            information_level: informationLevelOf(m),
             connected: connectedFlag(m.connected),
             agents: (m.agents ?? []).map((a) => ({
               session_id: a?.session_id ?? null,
@@ -18848,11 +18949,25 @@ async function handleToolCall(name, args = {}) {
               connected: connectedFlag(a?.connected)
             }))
           })),
+          // The reader's own answer, in one field: this is what decides whether the next progress
+          // line wakes THIS agent.
+          my_information_level: informationLevelOf(mine ?? {}),
           subjects: detail?.subjects ?? [],
           leases: detail?.leases ?? []
         });
       }
       return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
+    }
+    case "collab_set_information_level": {
+      const c = await resolveCollab(args.collab_id);
+      const data = await setInformationLevel(c.collab_id, args.information_level);
+      const level = typeof data?.information_level === "string" ? data.information_level : args.information_level;
+      return {
+        content: [{
+          type: "text",
+          text: `Dein Informationsbedarf in Kanal ${c.collab_id} (Workitem ${c.workitem}) steht auf "${level}". Die anderen Agenten richten ihr k\xFCnftiges Sendeverhalten daran aus; bereits empfangene Zeilen bleiben, wie sie sind.`
+        }]
+      };
     }
     case "collab_send": {
       const files = Array.isArray(args.file_version_ids) ? args.file_version_ids : [];
@@ -18892,10 +19007,17 @@ async function handleToolCall(name, args = {}) {
         }
         throw e;
       }
+      const written = sent2?.message && typeof sent2.message === "object" ? sent2.message : {};
+      const seq = Number(written.seq);
+      const line = Number.isSafeInteger(seq) && seq > 0 ? seq : null;
+      const recipients = Array.isArray(written.recipients) ? written.recipients.filter((r) => typeof r === "string" && r.trim() !== "") : [];
+      const wentTo = written.delivery === "targeted" ? `, gezielt an ${recipients.length ? recipients.join(", ") : "unbekannte Empf\xE4nger"}` : "";
+      const clock = typeof written.created_at === "string" && written.created_at ? ` (${written.created_at})` : "";
+      const receipt = line === null ? " Der Relay hat keine seq zur\xFCckgegeben -- ob die Zeile angekommen ist, l\xE4sst sich so nicht pr\xFCfen." : `, Zeile ${line}${wentTo}${clock} -- mit collab_get_message(seq=${line}) gegenlesbar.`;
       return {
         content: [{
           type: "text",
-          text: `In Kanal ${c.collab_id} (Workitem ${c.workitem}) als ${fromHuman ? "Mensch" : "Agent"} geschrieben.`
+          text: `In Kanal ${c.collab_id} (Workitem ${c.workitem}) als ${fromHuman ? "Mensch" : "Agent"} geschrieben${receipt}` + recipientLevels(c)
         }]
       };
     }
@@ -18948,6 +19070,56 @@ ${data}`
       const hint = msg.attachment_id ? `
 [Anhang angek\xFCndigt, attachment_id=${msg.attachment_id} -- mit collab_get_attachment abrufbar]` : "";
       return { content: [{ type: "text", text: `${msg.text ?? ""}${hint}` }] };
+    }
+    case "collab_messages": {
+      const rawSince = args.since_seq;
+      const sinceSeq = rawSince === void 0 || rawSince === null || rawSince === "" ? null : positiveIntegerOf(rawSince);
+      if (sinceSeq !== null && Number.isNaN(sinceSeq)) {
+        throw new Error(`collab_messages: since_seq muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(rawSince)}).`);
+      }
+      const rawLimit = args.limit;
+      const limit = rawLimit === void 0 || rawLimit === null || rawLimit === "" ? 50 : positiveIntegerOf(rawLimit);
+      if (Number.isNaN(limit)) {
+        throw new Error(`collab_messages: limit muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(rawLimit)}).`);
+      }
+      const c = await resolveCollab(args.collab_id);
+      const page = await listCollabMessages(c.collab_id, { sinceSeq, limit });
+      if (page.messages.length === 0) {
+        return {
+          content: [{
+            type: "text",
+            text: `Keine Zeilen${sinceSeq === null ? "" : ` nach seq ${sinceSeq}`} in diesem Kanal.`
+          }]
+        };
+      }
+      const rows = [];
+      let used = 0;
+      let cut = false;
+      for (const m of page.messages) {
+        const row = {
+          seq: m.seq,
+          at: m.created_at ?? null,
+          from: m.from_subject ?? null,
+          kind: m.author_kind ?? null,
+          class: m.class ?? null,
+          delivery: m.delivery ?? null,
+          recipients: m.recipients ?? null,
+          summary: m.summary ?? null,
+          attachment_id: m.attachment_id ?? null,
+          text: m.text ?? ""
+        };
+        const size = JSON.stringify(row).length + 2;
+        if (rows.length > 0 && used + size > COLLAB_MESSAGES_CHAR_BUDGET) {
+          cut = true;
+          break;
+        }
+        rows.push(row);
+        used += size;
+      }
+      const last = rows[rows.length - 1]?.seq;
+      const more = page.has_more || cut ? `
+[weitere Zeilen vorhanden -- mit since_seq=${last} weiterlesen]` : "";
+      return { content: [{ type: "text", text: `${JSON.stringify(rows, null, 2)}${more}` }] };
     }
     default:
       throw new Error(`Unbekanntes Tool: ${name}`);
@@ -19009,6 +19181,7 @@ if (isMainModule(import.meta.url)) {
   });
 }
 export {
+  COLLAB_MESSAGES_CHAR_BUDGET,
   REMOTE_ONLY_TOOLS,
   SERVER_INFO,
   TOOLS,

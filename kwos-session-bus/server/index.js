@@ -10,6 +10,45 @@ import { CODE_TOOLS, CODE_TOOL_NAMES, handleCodeTool } from "./codeTools.js";
 import { BOT_MEMORY_TOOLS, BOT_MEMORY_TOOL_NAMES, handleBotMemoryTool } from "./botMemory.js";
 import { SOURCES_TOOLS, SOURCES_TOOL_NAMES, handleSourcesTool } from "./sourcesTools.js";
 import { FILE_TOOLS, FILE_TOOL_NAMES, handleFileTool } from "./fileTools.js";
+import { INFORMATION_LEVELS, informationLevelOf } from "./informationLevel.js";
+
+/**
+ * The other participants' information levels, as ONE sentence appended to a send's answer
+ * (WI 11744173). The sender has just written; naming what the others asked for is what lets it
+ * phrase the NEXT line for the right recipient, without a second tool call.
+ */
+function recipientLevels(collabRow) {
+  const others = (collabRow?.members ?? []).filter((m) => !collab.memberHasSession(m, config.sessionId));
+  if (others.length === 0) return "";
+  const list = others.map((m) => `${m.display_name ?? m.subject ?? "?"} (${informationLevelOf(m)})`).join(", ");
+  return ` Informationsbedarf der anderen: ${list}.`;
+}
+
+/**
+ * How much channel text ONE `collab_messages` answer may carry (WI 11744029).
+ *
+ * The relay's page is bounded in LINES (200), not in bytes: 200 lines at the 8000-character text
+ * cap are 1.6 MB, and a tool result goes into the model's context. The page is therefore cut at a
+ * character budget -- BEFORE a line, never inside one, so nothing silently loses its end. The
+ * continuation marker names the exact `since_seq`, so the next page is precise, and a single
+ * oversized line is still delivered whole (otherwise its seq would never advance).
+ */
+export const COLLAB_MESSAGES_CHAR_BUDGET = 60000;
+
+/**
+ * A positive line/count number, read the way the fleet writes it: a number, or a digits-only
+ * string (`"41"`). The relay reads its cursors with the same rule (`lib.js::seqOf`), so a value it
+ * would accept must not be refused here -- and `1e2`, `0x10` or `+3` are not line numbers.
+ * Returns NaN for anything else, so the caller can tell "absent" from "present and unreadable".
+ */
+function positiveIntegerOf(raw) {
+  if (typeof raw === "number") return Number.isSafeInteger(raw) && raw > 0 ? raw : Number.NaN;
+  if (typeof raw === "string" && /^\d+$/.test(raw)) {
+    const n = Number(raw);
+    return Number.isSafeInteger(n) && n > 0 ? n : Number.NaN;
+  }
+  return Number.NaN;
+}
 
 export const TOOLS = [
   {
@@ -232,6 +271,30 @@ export const TOOLS = [
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
+    name: "collab_set_information_level",
+    description:
+      "Setzt DEINEN Informationsbedarf im kwcollab-Kanal (WI 11744173). Der Level gehört der " +
+      "EMPFANGENDEN Person, nicht dem sendenden Agenten: er bestimmt, wie ausführlich die Agenten " +
+      "der anderen künftig über ihre Arbeit berichten -- nicht, welche bisherigen Zeilen du siehst. " +
+      "`silent` ist das bisherige Verhalten (nur notwendige Abstimmung, Blocker, Befunde, Fragen); " +
+      "`summary` ergänzt aggregierte Zwischenstände; `detailed` ergänzt einzelne Arbeitsergebnisse. " +
+      "Die Änderung geht als strukturiertes Protokollereignis an die anderen Agenten und braucht " +
+      "keine Chat-Nachricht. Den Level einer ANDEREN Person kannst du damit nicht ändern.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        information_level: {
+          type: "string",
+          enum: [...INFORMATION_LEVELS],
+          description: "silent, summary oder detailed -- dein eigener Bedarf als Empfänger",
+        },
+        collab_id: { type: "string", description: "Nur nötig, wenn diese Session in mehreren Kanälen ist" },
+      },
+      required: ["information_level"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "collab_send",
     description:
       "Schreibt in den kwcollab-Kanal. Ohne `from_human` als DU ('claude' im Verlauf), mit " +
@@ -244,7 +307,11 @@ export const TOOLS = [
       "AUCH 'sag X, dass ...' GEHT HIER HINEIN: sagt dein Nutzer, du sollst einer anderen " +
       "Person etwas ausrichten, ist der Kanal der Weg -- ihr Agent liest die Zeile mit, und sie " +
       "steht in ihrer Oberflaeche. NIE über Teams, Slack oder Mail, auch nicht als Text zum " +
-      "Weiterschicken: dort liest kein Agent mit. " +
+      "Weiterschicken: dort liest kein Agent mit. Richte die Detailtiefe am Informationsbedarf der " +
+      "Empfänger aus (`collab_status` nennt ihn): reine Information (`finding`, `progress`) weckt" +
+      " den Empfänger-Agenten nicht, `question`, `decision`, `discussion`, `requires_human` und" +
+      " Warnungen erreichen ihn unabhängig vom Level. Was niemanden erreicht, muss auch nicht" +
+      " geschrieben werden. " +
       "DATEIEN NENNST du mit `file_version_ids`: erst collab_file_publish, dann die gelieferte " +
       "file_version_id hier referenzieren (bis 20) -- den Inhalt nicht in die Zeile kopieren.",
     inputSchema: {
@@ -287,12 +354,15 @@ export const TOOLS = [
           type: "string",
           enum: ["routine", "progress", "discussion", "finding", "decision", "question"],
           description:
-            "Was die Zeile ist. `finding`: neuer, belegter Befund. `progress`: laufende Arbeit, " +
-            "Zwischenstand. `routine`: nichts Neues (Bestaetigung, Wiederholung). `discussion`: " +
-            "Erwaegung, Hypothese, Frage an einen anderen Agenten. `question`: ein MENSCH muss " +
-            "antworten (dann `requires_human: true`). `decision`: nur wenn ein Mensch entschieden " +
-            "hat -- dein eigener Vorschlag ist `discussion`, eine Weitergabe `finding`; der Relay " +
-            "weist `decision` von einer Maschine mit 403 ab.",
+            "Was die Zeile ist. `finding`: neuer, belegter Befund (eine wesentliche Erkenntnis). " +
+            "`progress`: laufende Arbeit, Zwischenstand oder ein einzelnes Arbeitsergebnis, das " +
+            "noch keine wesentliche Erkenntnis ist. `routine`: nichts Neues -- so eine Zeile " +
+            "schreibst du nicht; wer sie sendet, weckt niemanden. `discussion`: notwendige " +
+            "Abstimmung mit einem anderen Agenten; eine blosse Erwaegung ohne Adressat ist " +
+            "`progress`. `question`: ein MENSCH muss antworten (dann `requires_human: true`). " +
+            "`decision`: nur wenn ein Mensch entschieden hat -- dein eigener Vorschlag ist " +
+            "`discussion`, eine Weitergabe `finding`; der Relay weist `decision` von einer " +
+            "Maschine mit 403 ab. Ohne Klasse bleibt die Zeile sichtbar und weckt den Agenten.",
         },
         severity: {
           type: "string",
@@ -444,6 +514,31 @@ export const TOOLS = [
         collab_id: { type: "string", description: "Nur nötig, wenn diese Session in mehreren Kanälen ist" },
       },
       required: ["seq"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "collab_messages",
+    description:
+      "Liest die Zeilen des kwcollab-Kanals aus dem Relay -- was tatsächlich dort steht, " +
+      "aufsteigend nach seq. Ohne `since_seq` die neuesten Zeilen; mit `since_seq` die Zeilen " +
+      "DANACH (z. B. die seq aus der Antwort von collab_send, um die eigene Sendung gegen den " +
+      "Kanal zu prüfen). Jede Zeile nennt seq, Zeit, Absender, Art, Zustellung und den vollen " +
+      "Text -- anders als die bei 500 Zeichen gekappte Monitor-Zeile. Sehr große Seiten werden " +
+      "zwischen zwei Zeilen gekürzt; der Hinweis nennt die since_seq zum Weiterlesen.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        collab_id: { type: "string", description: "Nur nötig, wenn diese Session in mehreren Kanälen ist" },
+        since_seq: {
+          type: "integer",
+          description: "Nur Zeilen mit seq größer als dieser Wert, aufsteigend",
+        },
+        limit: {
+          type: "integer",
+          description: "Höchstens so viele Zeilen; der Relay deckelt bei 200 (Vorgabe 50)",
+        },
+      },
       additionalProperties: false,
     },
   },
@@ -729,6 +824,9 @@ export async function handleToolCall(name, args = {}) {
           receiving: myAgent ? connectedFlag(myAgent.connected) : null,
           participants: members.map((m) => ({
             subject: m.subject, name: m.display_name ?? null, role: m.role, status: m.status,
+            // HOW MUCH THIS PERSON WANTS TO HEAR (WI 11744173): the receiver's level, so the
+            // sending agent can phrase and route its lines accordingly.
+            information_level: informationLevelOf(m),
             connected: connectedFlag(m.connected),
             agents: (m.agents ?? []).map((a) => ({
               session_id: a?.session_id ?? null,
@@ -736,11 +834,29 @@ export async function handleToolCall(name, args = {}) {
               connected: connectedFlag(a?.connected),
             })),
           })),
+          // The reader's own answer, in one field: this is what decides whether the next progress
+          // line wakes THIS agent.
+          my_information_level: informationLevelOf(mine ?? {}),
           subjects: detail?.subjects ?? [],
           leases: detail?.leases ?? [],
         });
       }
       return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
+    }
+    case "collab_set_information_level": {
+      // THE TOOL CHANGES ONLY THE CALLER'S ROW. The relay takes the subject from the token; there is
+      // no field for somebody else, and `collab_id` is resolved to a channel this session is in.
+      const c = await collab.resolveCollab(args.collab_id);
+      const data = await collab.setInformationLevel(c.collab_id, args.information_level);
+      const level = typeof data?.information_level === "string" ? data.information_level : args.information_level;
+      return {
+        content: [{
+          type: "text",
+          text: `Dein Informationsbedarf in Kanal ${c.collab_id} (Workitem ${c.workitem}) steht auf ` +
+            `"${level}". Die anderen Agenten richten ihr künftiges Sendeverhalten daran aus; bereits ` +
+            "empfangene Zeilen bleiben, wie sie sind.",
+        }],
+      };
     }
     case "collab_send": {
       const files = Array.isArray(args.file_version_ids) ? args.file_version_ids : [];
@@ -780,10 +896,32 @@ export async function handleToolCall(name, args = {}) {
         }
         throw e;
       }
+      // THE RECEIPT NAMES THE LINE (WI 11744029). The sentence used to say only "written" -- a send
+      // that never left the session looked exactly like one that did, and an agent that believed it
+      // had sent an analysis invented an explanation for its absence. The relay answered the whole
+      // line all along (`{ message }`); this only stopped throwing it away. A missing seq is said
+      // out loud instead of papered over: then the send cannot be checked, and that is a fact the
+      // caller has to know.
+      const written = sent?.message && typeof sent.message === "object" ? sent.message : {};
+      const seq = Number(written.seq);
+      const line = Number.isSafeInteger(seq) && seq > 0 ? seq : null;
+      const recipients = Array.isArray(written.recipients)
+        ? written.recipients.filter((r) => typeof r === "string" && r.trim() !== "")
+        : [];
+      const wentTo = written.delivery === "targeted"
+        ? `, gezielt an ${recipients.length ? recipients.join(", ") : "unbekannte Empfänger"}`
+        : "";
+      const clock = typeof written.created_at === "string" && written.created_at
+        ? ` (${written.created_at})`
+        : "";
+      const receipt = line === null
+        ? " Der Relay hat keine seq zurückgegeben -- ob die Zeile angekommen ist, lässt sich so nicht prüfen."
+        : `, Zeile ${line}${wentTo}${clock} -- mit collab_get_message(seq=${line}) gegenlesbar.`;
       return {
         content: [{
           type: "text",
-          text: `In Kanal ${c.collab_id} (Workitem ${c.workitem}) als ${fromHuman ? "Mensch" : "Agent"} geschrieben.`,
+          text: `In Kanal ${c.collab_id} (Workitem ${c.workitem}) als ${fromHuman ? "Mensch" : "Agent"} geschrieben${receipt}`
+            + recipientLevels(c),
         }],
       };
     }
@@ -851,6 +989,78 @@ export async function handleToolCall(name, args = {}) {
         ? `\n[Anhang angekündigt, attachment_id=${msg.attachment_id} -- mit collab_get_attachment abrufbar]`
         : "";
       return { content: [{ type: "text", text: `${msg.text ?? ""}${hint}` }] };
+    }
+    case "collab_messages": {
+      // THE READ PATH BESIDE THE RECEIPT (WI 11744029). `collab_send` names the seq it wrote; this
+      // door answers what the channel really holds from there on. Same channel resolution as every
+      // collab tool: a seq is a number WITHIN a channel.
+      //
+      // THE ARGUMENTS ARE READ BEFORE THE CHANNEL IS: a typo in `since_seq` must not cost a relay
+      // round trip, and the answer to it must not depend on whether the relay is reachable.
+      // A line number is positive, and a mixed fleet writes it as a number or as digits (the relay
+      // reads its cursors the same way). 0 is not "from the beginning" -- it is not a line; without
+      // a cursor you get the newest page.
+      const rawSince = args.since_seq;
+      const sinceSeq = rawSince === undefined || rawSince === null || rawSince === ""
+        ? null
+        : positiveIntegerOf(rawSince);
+      if (sinceSeq !== null && Number.isNaN(sinceSeq)) {
+        throw new Error(`collab_messages: since_seq muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(rawSince)}).`);
+      }
+      const rawLimit = args.limit;
+      const limit = rawLimit === undefined || rawLimit === null || rawLimit === ""
+        ? 50
+        : positiveIntegerOf(rawLimit);
+      if (Number.isNaN(limit)) {
+        throw new Error(`collab_messages: limit muss eine positive Ganzzahl sein (erhalten: ${JSON.stringify(rawLimit)}).`);
+      }
+      const c = await collab.resolveCollab(args.collab_id);
+      // The page size stays the relay's: it owns HISTORY_MAX, and a second cap here would drift
+      // from it. A caller that asks for more gets what the relay allows, with `has_more` set.
+      const page = await collab.listCollabMessages(c.collab_id, { sinceSeq, limit });
+      if (page.messages.length === 0) {
+        return {
+          content: [{
+            type: "text",
+            text: `Keine Zeilen${sinceSeq === null ? "" : ` nach seq ${sinceSeq}`} in diesem Kanal.`,
+          }],
+        };
+      }
+      // Only what a reader needs, not the whole wire row: the thread, the reactions and the file
+      // cards of a line live in the surfaces, and dumping them here would bury the seq and the
+      // text. The budget cuts BETWEEN lines (never inside one) and the marker names the exact
+      // cursor to continue, so a cut is a page, not a loss.
+      const rows = [];
+      let used = 0;
+      let cut = false;
+      for (const m of page.messages) {
+        const row = {
+          seq: m.seq,
+          at: m.created_at ?? null,
+          from: m.from_subject ?? null,
+          kind: m.author_kind ?? null,
+          class: m.class ?? null,
+          delivery: m.delivery ?? null,
+          recipients: m.recipients ?? null,
+          summary: m.summary ?? null,
+          attachment_id: m.attachment_id ?? null,
+          text: m.text ?? "",
+        };
+        // The budget is about the ANSWER, not about the bodies: count the row as it will be
+        // serialised (a newline or a quote costs two characters in JSON), plus its separator.
+        const size = JSON.stringify(row).length + 2;
+        if (rows.length > 0 && used + size > COLLAB_MESSAGES_CHAR_BUDGET) {
+          cut = true;
+          break;
+        }
+        rows.push(row);
+        used += size;
+      }
+      const last = rows[rows.length - 1]?.seq;
+      const more = page.has_more || cut
+        ? `\n[weitere Zeilen vorhanden -- mit since_seq=${last} weiterlesen]`
+        : "";
+      return { content: [{ type: "text", text: `${JSON.stringify(rows, null, 2)}${more}` }] };
     }
     default:
       throw new Error(`Unbekanntes Tool: ${name}`);

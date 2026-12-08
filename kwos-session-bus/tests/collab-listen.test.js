@@ -41,7 +41,7 @@ mkdirSync(join(dir, MARKER_DIR), { recursive: true });
 writeFileSync(join(dir, MARKER_DIR, clientMarkerName(process.env.KWOS_CLIENT_ID)), SESSION);
 process.chdir(dir);
 
-const { startCollabListener, stdinIsChannel } = await import("../server/collab-listen.js");
+const { startCollabListener, stdinIsChannel, frameToLine } = await import("../server/collab-listen.js");
 
 const jsonResponse = (body) =>
   Promise.resolve({
@@ -285,4 +285,33 @@ test("stdin MIT Kanal: sein EOF beendet den Empfang weiterhin", async () => {
   } finally {
     mock.restore();
   }
+});
+
+// ── Handlungsrelevanz entscheidet, was den Agenten WECKT (WI 11744173, review 2026-12-07) ─────
+
+const claudeFrame = (over) => JSON.stringify({
+  seq: 9001, collab_id: COLLAB, from_subject: "u-mara", author_kind: "claude",
+  text: "Zwischenstand", ...over,
+});
+
+test("reine Information weckt niemanden -- unabhaengig vom Informationslevel", () => {
+  for (const cls of ["progress", "finding", "routine"]) {
+    assert.equal(frameToLine(claudeFrame({ class: cls }), { after: 0 }), null, cls);
+  }
+});
+
+test("notwendige Abstimmung weckt jedes Level", () => {
+  for (const cls of ["question", "decision", "discussion"]) {
+    assert.ok(frameToLine(claudeFrame({ class: cls }), { after: 0 })?.length, cls);
+  }
+});
+
+test("eine unklassifizierte Zeile bleibt sichtbar -- der Filter verbirgt nur, was er kennt", () => {
+  const plain = claudeFrame({ class: undefined });
+  assert.ok(frameToLine(plain, { after: 0 })?.length);
+});
+
+test("eine Warnung und eine menschliche Handlungsanforderung wecken auch bei reinem Fortschritt", () => {
+  assert.ok(frameToLine(claudeFrame({ class: "progress", severity: "warning" }), { after: 0 })?.length);
+  assert.ok(frameToLine(claudeFrame({ class: "progress", requires_human: true }), { after: 0 })?.length);
 });
