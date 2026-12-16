@@ -17988,6 +17988,7 @@ import {
 import { homedir as homedir2, platform as platform3 } from "node:os";
 import {
   basename as baseName,
+  dirname as dirName,
   extname as extName,
   isAbsolute as isAbsolutePath,
   join as joinPath,
@@ -18042,7 +18043,7 @@ var FILE_TOOLS = [
   },
   {
     name: "collab_file_get",
-    description: "Holt EINE Fassung einer geteilten Datei auf diesen Rechner und nennt den lokalen Pfad -- der Inhalt kommt NICHT als Base64 in die Antwort. Ablage ist der private Cache des Plugins ausserhalb des Projektbaums; mit dem eigenen Datei-Werkzeug dort lesen. Antwort: path, name, sha256, size_bytes, version_no, mime_type -- damit laesst sich pruefen, ob es die erwartete Fassung ist. file_id ist optional; ohne Angabe wird die Datei zur Fassung gesucht. Nur aufrufen, wenn der Inhalt wirklich gebraucht wird (kein automatischer Download).",
+    description: "Holt EINE Fassung einer geteilten Datei auf diesen Rechner und nennt den lokalen Pfad -- der Inhalt kommt NICHT als Base64 in die Antwort. Ablage ist der private, SCHREIBGESCHUETZTE Cache des Plugins ausserhalb des Projektbaums; den Inhalt mit dem eigenen Datei-Werkzeug dort lesen. Zum Bearbeiten eine Arbeitskopie anlegen (z. B. in der Sitzungsablage) und diese veroeffentlichen. Antwort: path, name, sha256, size_bytes, version_no, mime_type -- damit laesst sich pruefen, ob es die erwartete Fassung ist. file_id ist optional; ohne Angabe wird die Datei zur Fassung gesucht. Nur aufrufen, wenn der Inhalt wirklich gebraucht wird (kein automatischer Download).",
     inputSchema: {
       type: "object",
       properties: {
@@ -18056,7 +18057,7 @@ var FILE_TOOLS = [
   },
   {
     name: "collab_file_publish",
-    description: "Stellt eine Datei aus DEINEM Arbeitsverzeichnis in den kwcollab-Kanal (neue Datei oder neue Fassung). Der Pfad muss im Arbeitsverzeichnis dieser Sitzung liegen; Symlinks werden aufgeloest, ein Ziel ausserhalb wird abgelehnt. Erlaubt sind die Typen des Kanals (PDF, Office, Bilder, Text/Markdown/CSV/JSON, Diffs/Logs, ZIP) bis 25 MiB; der Typ folgt der Endung. Sieht eine Textdatei wie ein Zugangsschluessel aus, bricht das Werkzeug ab -- dann nur mit `confirm_secret: true` wiederholen, wenn der Mensch die Veroeffentlichung ausdruecklich freigegeben hat. Fuer eine neue Fassung file_id UND base_version_id (die aktuelle head_version_id) nennen. Antwort: ids, name, version_no, sha256, size -- kein Inhalt. Nie auf Verdacht veroeffentlichen.",
+    description: "Stellt eine Datei in den kwcollab-Kanal (neue Datei oder neue Fassung). Der Pfad muss im Arbeitsverzeichnis dieser Sitzung liegen ODER in einer von kwclaude angelegten Sitzungsablage (Anhang im Composer, mit 'In dieser Sitzung verwenden' uebergebene Kanaldatei); Symlinks werden aufgeloest, ein Ziel ausserhalb wird abgelehnt (die Meldung nennt den aufgeloesten Pfad, Groesse und Typ). Ist die Datei eine Arbeitskopie einer Kanaldatei (Sidecar `<datei>.kwcollab.json`), wird sie OHNE file_id/base_version_id als NEUE FASSUNG derselben Datei veroeffentlicht; fuer eine neue Fassung einer bekannten Datei file_id UND base_version_id (die aktuelle head_version_id) nennen -- der file_id der Kopie bleibt derselbe. Erlaubt sind die Typen des Kanals (PDF, Office, Bilder, Text/Markdown/CSV/JSON, Diffs/Logs, ZIP) bis 25 MiB; der Typ folgt der Endung. Sieht eine Textdatei wie ein Zugangsschluessel aus, bricht das Werkzeug ab -- dann nur mit `confirm_secret: true` wiederholen, wenn der Mensch die Veroeffentlichung ausdruecklich freigegeben hat. Antwort: ids, name, version_no, sha256, size -- kein Inhalt. Erst als veroeffentlicht melden, wenn dieses Ergebnis bestaetigt ist. Nie auf Verdacht veroeffentlichen.",
     inputSchema: {
       type: "object",
       properties: {
@@ -18100,11 +18101,48 @@ function assertInside(realFile, realRoot) {
   const rel = relativePath(realRoot, realFile);
   if (rel === "" || rel === ".." || rel.startsWith(`..${pathSep}`) || isAbsolutePath(rel)) {
     const err = new Error(
-      `Die Datei liegt ausserhalb des Arbeitsverzeichnisses dieser Sitzung (${realRoot}). In den Kanal kommen nur Dateien aus dem eigenen Baum -- eine Kopie dorthin legen oder den Menschen fragen; von hier wird nichts nach draussen gelesen.`
+      `Die Datei liegt ausserhalb des Arbeitsverzeichnisses dieser Sitzung (${realRoot}). In den Kanal kommen nur Dateien aus dem eigenen Baum oder aus der kwclaude-Sitzungsablage -- eine Kopie dorthin legen oder den Menschen fragen; von hier wird nichts nach draussen gelesen.`
     );
     err.code = "OUTSIDE_WORKDIR";
     throw err;
   }
+}
+var SESSION_FILES_MARKER = ".kwclaude-session-files.json";
+var SESSION_FILES_MARKER_KIND = "kwclaude-session-files";
+var COLLAB_COPY_SIDECAR_SUFFIX = ".kwcollab.json";
+function sessionFilesDirOf(realFile) {
+  const dir = dirName(realFile);
+  try {
+    const parsed = JSON.parse(readFileSync4(joinPath(dir, SESSION_FILES_MARKER), "utf8"));
+    return parsed?.v === 1 && parsed?.kind === SESSION_FILES_MARKER_KIND ? dir : null;
+  } catch {
+    return null;
+  }
+}
+function readCollabCopySidecar(realFile) {
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync4(`${realFile}${COLLAB_COPY_SIDECAR_SUFFIX}`, "utf8"));
+  } catch {
+    return null;
+  }
+  if (parsed?.v !== 1 || parsed?.kind !== "collab-copy") return null;
+  for (const key of ["collab_id", "file_id", "version_id", "name", "mime_type", "sha256"]) {
+    if (typeof parsed[key] !== "string" || parsed[key].trim() === "") return null;
+  }
+  return parsed;
+}
+function isSessionAreaMetadata(realFile) {
+  const name = baseName(realFile);
+  return name === SESSION_FILES_MARKER || name.endsWith(COLLAB_COPY_SIDECAR_SUFFIX);
+}
+function relayTooOld(cause) {
+  const err = new Error(
+    "Relay zu alt: dieser Relay kennt die gemeinsamen Dateien noch nicht (die Dateirouten fehlen). Es wurde nichts veroeffentlicht. Der Relay muss aktualisiert werden, bevor Dateien geteilt werden koennen."
+  );
+  err.code = "RELAY_TOO_OLD";
+  if (cause !== void 0) err.cause = cause;
+  return err;
 }
 function mimeForName(name, explicit) {
   const ext = extName(String(name ?? "")).toLowerCase();
@@ -18181,9 +18219,15 @@ async function listFiles({ collabId, query, kind, limit, before } = {}) {
   params.set("limit", String(Number.isFinite(n) ? Math.min(200, Math.max(1, Math.trunc(n))) : 50));
   const b = String(before ?? "").trim();
   if (b !== "") params.set("before", b);
-  const { data } = await call(
-    `/v1/collabs/${encodeURIComponent(c.collab_id)}/files?${params.toString()}`
-  );
+  let data;
+  try {
+    ({ data } = await call(
+      `/v1/collabs/${encodeURIComponent(c.collab_id)}/files?${params.toString()}`
+    ));
+  } catch (e) {
+    if (e?.status === 404) throw relayTooOld(e);
+    throw e;
+  }
   const files = Array.isArray(data?.files) ? data.files : [];
   const next = typeof data?.next_before === "string" ? data.next_before : null;
   if (files.length === 0) {
@@ -18239,8 +18283,8 @@ async function getFile({ fileVersionId, fileId, collabId } = {}) {
   mkdirSync3(dir, { recursive: true, mode: 448 });
   chmodSync(dir, 448);
   const target = joinPath(dir, safeComponent(file.name, "datei"));
-  writeFileSync3(target, bytes, { mode: 384 });
-  chmodSync(target, 384);
+  writeFileSync3(target, bytes, { mode: 256 });
+  chmodSync(target, 256);
   return {
     path: target,
     name: file.name,
@@ -18273,14 +18317,31 @@ async function publishFile({
   } catch {
     throw new Error(`Datei nicht gefunden: ${given}`);
   }
-  assertInside(real, root);
+  const inWorktree = (() => {
+    const rel = relativePath(root, real);
+    return !(rel === "" || rel === ".." || rel.startsWith(`..${pathSep}`) || isAbsolutePath(rel));
+  })();
+  const managedDir = inWorktree ? null : sessionFilesDirOf(real);
+  if (isSessionAreaMetadata(real)) {
+    throw new Error("Die Metadaten-Datei der Sitzungsablage wird nicht veroeffentlicht.");
+  }
   const stat = statSync2(real);
   if (!stat.isFile()) throw new Error(`Kein regulaere Datei: ${given}`);
+  if (!inWorktree && managedDir === null) {
+    const ext = extName(real).toLowerCase();
+    try {
+      assertInside(real, root);
+    } catch (e) {
+      e.message = `${e.message} Aufgeloester Pfad: ${real}; Groesse: ${stat.size} Byte; Typ: ${ext || "ohne Endung"}.`;
+      throw e;
+    }
+  }
   if (stat.size === 0) throw new Error("Leere Dateien nimmt der Kanal nicht an.");
   if (stat.size > MAX_FILE_BYTES) {
     throw new Error(`Die Datei ist ${stat.size} Byte gross -- erlaubt sind hoechstens ${MAX_FILE_BYTES} (25 MiB).`);
   }
-  const displayName = assertName(name ?? baseName(real));
+  const sidecar = managedDir === null ? null : readCollabCopySidecar(real);
+  const displayName = assertName(name ?? (sidecar?.name ?? baseName(real)));
   const mime = mimeForName(displayName, mimeType);
   const bytes = readFileSync4(real);
   const textLike = mime.startsWith("text/") || mime === "application/json";
@@ -18289,17 +18350,24 @@ async function publishFile({
       "Die Datei enthaelt etwas, das wie ein Zugangsschluessel aussieht (AWS-Key, privater Schluessel, Token). Nicht veroeffentlichen. Wenn der Mensch die Veroeffentlichung ausdruecklich freigegeben hat, mit confirm_secret: true wiederholen -- sonst den Schluessel entfernen."
     );
   }
-  const c = await resolveCollab(collabId);
-  const sha = createHash("sha256").update(bytes).digest("hex");
-  const base = `/v1/collabs/${encodeURIComponent(c.collab_id)}/files`;
-  const fid = String(fileId ?? "").trim();
-  const baseVersion = String(baseVersionId ?? "").trim();
+  const explicitFid = String(fileId ?? "").trim();
+  const explicitBase = String(baseVersionId ?? "").trim();
+  if (sidecar !== null && explicitFid !== "" && explicitFid !== sidecar.file_id) {
+    throw new Error(
+      `Diese Arbeitskopie gehoert zu Datei ${sidecar.file_id} (${sidecar.name}), nicht zu ${explicitFid}. Fuer eine neue Fassung von ` + sidecar.name + " den file_id leer lassen oder den der Kopie nennen."
+    );
+  }
+  const fid = explicitFid !== "" ? explicitFid : sidecar?.file_id ?? "";
+  const baseVersion = explicitBase !== "" ? explicitBase : sidecar !== null && sidecar.file_id === fid ? sidecar.version_id : "";
   if (fid !== "" && baseVersion === "") {
     throw new Error("Fuer eine neue Fassung braucht collab_file_publish file_id UND base_version_id (die aktuelle head_version_id).");
   }
   if (fid === "" && baseVersion !== "") {
     throw new Error("base_version_id gehoert zu einer bestehenden Datei -- ohne file_id ist es keine neue Fassung.");
   }
+  const c = await resolveCollab(collabId);
+  const sha = createHash("sha256").update(bytes).digest("hex");
+  const base = `/v1/collabs/${encodeURIComponent(c.collab_id)}/files`;
   const meta2 = fid === "" ? {
     name: displayName,
     mime_type: mime,
@@ -18317,10 +18385,16 @@ async function publishFile({
     session_id: config2.sessionId,
     ...note ? { note: String(note).slice(0, 2e3) } : {}
   };
-  const created = await call(fid === "" ? base : `${base}/${encodeURIComponent(fid)}/versions`, {
-    method: "POST",
-    body: meta2
-  });
+  let created;
+  try {
+    created = await call(fid === "" ? base : `${base}/${encodeURIComponent(fid)}/versions`, {
+      method: "POST",
+      body: meta2
+    });
+  } catch (e) {
+    if (e?.status === 404) throw relayTooOld(e);
+    throw e;
+  }
   const uploadId = created.data?.upload_id;
   if (typeof uploadId !== "string" || uploadId === "") {
     throw new Error("Der Relay hat den Upload angelegt, aber keine upload_id genannt.");
