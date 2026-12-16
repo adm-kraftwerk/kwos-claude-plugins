@@ -23,7 +23,7 @@
 // (`~/.config/kraftwerk/collab-files/...`), never into the project tree -- otherwise a downloaded
 // document would appear in the next `git status`. Directories are 0700, files 0600.
 
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
   chmodSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync,
 } from "node:fs";
@@ -124,19 +124,22 @@ export const FILE_TOOLS = [
     name: "collab_file_publish",
     description:
       "Stellt eine Datei in den kwcollab-Kanal (neue Datei oder neue Fassung). Der Pfad muss im " +
-      "Arbeitsverzeichnis dieser Sitzung liegen ODER in einer von kwclaude angelegten Sitzungsablage " +
-      "(Anhang im Composer, mit 'In dieser Sitzung verwenden' uebergebene Kanaldatei); Symlinks " +
-      "werden aufgeloest, ein Ziel ausserhalb wird abgelehnt (die Meldung nennt den aufgeloesten " +
-      "Pfad, Groesse und Typ). Ist die Datei eine Arbeitskopie einer Kanaldatei (Sidecar " +
-      "`<datei>.kwcollab.json`), wird sie OHNE file_id/base_version_id als NEUE FASSUNG derselben " +
-      "Datei veroeffentlicht; fuer eine neue Fassung einer bekannten Datei file_id UND " +
-      "base_version_id (die aktuelle head_version_id) nennen -- der file_id der Kopie bleibt " +
-      "derselbe. Erlaubt sind die Typen des Kanals (PDF, Office, Bilder, Text/Markdown/CSV/JSON, " +
-      "Diffs/Logs, ZIP) bis 25 MiB; der Typ folgt der Endung. Sieht eine Textdatei wie ein " +
-      "Zugangsschluessel aus, bricht das Werkzeug ab -- dann nur mit `confirm_secret: true` " +
-      "wiederholen, wenn der Mensch die Veroeffentlichung ausdruecklich freigegeben hat. Antwort: " +
-      "ids, name, version_no, sha256, size -- kein Inhalt. Erst als veroeffentlicht melden, wenn " +
-      "dieses Ergebnis bestaetigt ist. Nie auf Verdacht veroeffentlichen.",
+      "Arbeitsverzeichnis dieser Sitzung liegen ODER eine vom kwclaude-Host mit signierter Freigabe " +
+      "uebergebene Arbeitskopie einer Kanaldatei sein (mit 'In dieser Sitzung verwenden' geholt; " +
+      "Sidecar `<datei>.kwcollab.json`). Ein selbst angelegter Marker oder Sidecar ohne Host-" +
+      "Signatur autorisiert nichts; Symlinks werden aufgeloest, ein Ziel ausserhalb wird abgelehnt " +
+      "(die Meldung nennt den aufgeloesten Pfad, Groesse und Typ). Bei einer solchen Arbeitskopie " +
+      "wird die Datei OHNE file_id/base_version_id als NEUE FASSUNG derselben Datei " +
+      "veroeffentlicht; fuer eine neue Fassung einer bekannten Datei file_id UND base_version_id " +
+      "(die aktuelle head_version_id) nennen -- der file_id der Kopie bleibt derselbe. Ein " +
+      "Arbeitsauftrag zur Bearbeitung dieser gemeinsamen Datei im gemeinsamen Kontext autorisiert " +
+      "die Veroeffentlichung des fertigen Ergebnisses als diese neue Fassung (einmal). Erlaubt " +
+      "sind die Typen des Kanals (PDF, Office, Bilder, Text/Markdown/CSV/JSON, Diffs/Logs, ZIP) " +
+      "bis 25 MiB; der Typ folgt der Endung. Sieht eine Textdatei wie ein Zugangsschluessel aus, " +
+      "bricht das Werkzeug ab -- dann nur mit `confirm_secret: true` wiederholen, wenn der Mensch " +
+      "die Veroeffentlichung ausdruecklich freigegeben hat. Antwort: ids, name, version_no, " +
+      "sha256, size -- kein Inhalt. Erst als veroeffentlicht melden, wenn dieses Ergebnis " +
+      "bestaetigt ist. Nie auf Verdacht veroeffentlichen.",
     inputSchema: {
       type: "object",
       properties: {
@@ -205,40 +208,57 @@ function assertInside(realFile, realRoot) {
 
 /**
  * THE KWCLAUDE SESSION-FILE AREA (WI 11795377, same contract as litellm
- * `kwterm/node/src/sessionArea.ts`). kwclaude marks every directory it creates for a session's
- * files (composer attachment, handed-over channel copy) with this marker. A file directly inside
- * a marked directory may be published; the worktree boundary stands for everything else.
+ * `kwterm/node/src/sessionArea.ts`).
  *
- * The marker must sit in the file's OWN directory after `realpath`, so a symlink that resolves
- * out of the directory is refused, and a subdirectory is not covered.
+ * SECURITY (review C, 2026-12-16): a marker directory or a plain sidecar is METADATA ONLY and
+ * never authorizes a publication -- any local process can create one. Authorization to publish a
+ * file outside the worktree is an HMAC-SHA256 SIGNED GRANT issued by the kwclaude host with the
+ * key in `<config>/session-files.key` (0600). The grant binds the session WORKDIR (real path),
+ * COLLAB, FILE, VERSION, expiry and nonce. This tool verifies the signature with the same key,
+ * requires its own real working directory to equal the grant's workdir, and (after resolving the
+ * channel) that the target channel equals the grant's collab.
  */
 const SESSION_FILES_MARKER = ".kwclaude-session-files.json";
-const SESSION_FILES_MARKER_KIND = "kwclaude-session-files";
 const COLLAB_COPY_SIDECAR_SUFFIX = ".kwcollab.json";
 
-function sessionFilesDirOf(realFile) {
-  const dir = dirName(realFile);
-  try {
-    const parsed = JSON.parse(readFileSync(joinPath(dir, SESSION_FILES_MARKER), "utf8"));
-    return parsed?.v === 1 && parsed?.kind === SESSION_FILES_MARKER_KIND ? dir : null;
-  } catch {
-    return null;
-  }
+function sessionFilesKeyPath() {
+  const named = String(process.env.KW_SESSION_FILES_KEY_FILE ?? "").trim();
+  if (named !== "") return named;
+  const base = platform() === "win32"
+    ? process.env.LOCALAPPDATA || joinPath(process.env.USERPROFILE || homedir(), ".config")
+    : joinPath(process.env.HOME || homedir(), ".config");
+  return joinPath(base, "kraftwerk", "session-files.key");
 }
 
-/** The provenance sidecar of a copy of a channel file, or null when absent/incomplete. */
-function readCollabCopySidecar(realFile) {
+/** The verified sidecar grant of a working copy, or null (absent / tampered / expired / other workdir). */
+function readCollabCopySidecar(realFile, sessionWorkdir) {
   let parsed;
   try {
     parsed = JSON.parse(readFileSync(`${realFile}${COLLAB_COPY_SIDECAR_SUFFIX}`, "utf8"));
   } catch {
     return null;
   }
-  if (parsed?.v !== 1 || parsed?.kind !== "collab-copy") return null;
-  for (const key of ["collab_id", "file_id", "version_id", "name", "mime_type", "sha256"]) {
+  if (parsed?.v !== 1 || parsed?.kind !== "session-file-grant") return null;
+  for (const key of ["workdir", "collab_id", "file_id", "version_id", "name", "mime_type", "sha256", "nonce", "sig"]) {
     if (typeof parsed[key] !== "string" || parsed[key].trim() === "") return null;
   }
-  return parsed;
+  if (!Number.isFinite(parsed.exp) || parsed.exp <= Math.floor(Date.now() / 1000)) return null;
+  if (parsed.workdir !== sessionWorkdir) return null;
+  let key;
+  try {
+    const hex = readFileSync(sessionFilesKeyPath(), "utf8").trim();
+    if (!/^[0-9a-f]{64}$/i.test(hex)) return null;
+    key = Buffer.from(hex, "hex");
+  } catch {
+    return null;
+  }
+  const canonical = JSON.stringify([
+    parsed.v, parsed.kind, parsed.workdir, parsed.collab_id, parsed.file_id, parsed.version_id,
+    parsed.name, parsed.mime_type, parsed.sha256, parsed.exp, parsed.nonce,
+  ]);
+  const expected = createHmac("sha256", key).update(canonical).digest();
+  const given = Buffer.from(String(parsed.sig), "hex");
+  return given.length === expected.length && timingSafeEqual(given, expected) ? parsed : null;
 }
 
 /** The marker and sidecars are metadata of the area, never documents to publish. */
@@ -463,19 +483,20 @@ export async function publishFile({
   } catch {
     throw new Error(`Datei nicht gefunden: ${given}`);
   }
-  // TWO LEGAL AREAS: the session worktree, or a kwclaude-managed session-file directory. A file
-  // outside both keeps the refusal -- now naming the resolved path, size and type (AC-023).
+  // TWO LEGAL AREAS: the session worktree, or a copy carrying a SIGNED host grant. A marker
+  // directory or a self-written sidecar grants nothing; a file outside both keeps the refusal --
+  // naming the resolved path, size and type (AC-023).
   const inWorktree = (() => {
     const rel = relativePath(root, real);
     return !(rel === "" || rel === ".." || rel.startsWith(`..${pathSep}`) || isAbsolutePath(rel));
   })();
-  const managedDir = inWorktree ? null : sessionFilesDirOf(real);
   if (isSessionAreaMetadata(real)) {
     throw new Error("Die Metadaten-Datei der Sitzungsablage wird nicht veroeffentlicht.");
   }
   const stat = statSync(real);
   if (!stat.isFile()) throw new Error(`Kein regulaere Datei: ${given}`);
-  if (!inWorktree && managedDir === null) {
+  const sidecar = inWorktree ? null : readCollabCopySidecar(real, root);
+  if (!inWorktree && sidecar === null) {
     const ext = extName(real).toLowerCase();
     try {
       assertInside(real, root);
@@ -489,10 +510,8 @@ export async function publishFile({
     throw new Error(`Die Datei ist ${stat.size} Byte gross -- erlaubt sind hoechstens ${MAX_FILE_BYTES} (25 MiB).`);
   }
 
-  // A COPY OF A SHARED FILE KEEPS ITS IDENTITY: the sidecar names the channel file and the version
-  // the copy was made from. Publishing the edited copy is then the NEXT VERSION of that file, not
-  // a second, unrelated document; no id has to be guessed from an altered file name.
-  const sidecar = managedDir === null ? null : readCollabCopySidecar(real);
+  // A COPY OF A SHARED FILE KEEPS ITS IDENTITY through the SIGNED host grant; publishing the
+  // edited copy is the NEXT VERSION of that channel file, not a second, unrelated document.
   const displayName = assertName(name ?? (sidecar?.name ?? baseName(real)));
   const mime = mimeForName(displayName, mimeType);
   const bytes = readFileSync(real);
@@ -528,6 +547,12 @@ export async function publishFile({
   }
 
   const c = await collab.resolveCollab(collabId);
+  if (sidecar !== null && sidecar.collab_id !== c.collab_id) {
+    throw new Error(
+      "Diese Arbeitskopie gehoert zu einem anderen Kanal (" + sidecar.collab_id + "). " +
+        "Eine Freigabe gilt nur fuer den Kanal, fuer den der Host sie ausgestellt hat."
+    );
+  }
   const sha = createHash("sha256").update(bytes).digest("hex");
   const base = `/v1/collabs/${encodeURIComponent(c.collab_id)}/files`;
 

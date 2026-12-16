@@ -6,9 +6,9 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import {
-  mkdtempSync, readFileSync, rmSync, statSync, writeFileSync,
+  mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -335,6 +335,7 @@ test("collab_file_publish accepts a credential-shaped file only with confirm_sec
 });
 
 const SESSION_MARKER = ".kwclaude-session-files.json";
+const SESSION_WORKDIR = realpathSync(process.cwd());
 const markSessionDir = (dir) => writeFileSync(join(dir, SESSION_MARKER), JSON.stringify({ v: 1, kind: "kwclaude-session-files" }));
 
 function publishFetchMock(onPost) {
@@ -357,33 +358,55 @@ function publishFetchMock(onPost) {
   });
 }
 
-test("collab_file_publish accepts a file from a kwclaude-marked session-file directory (WI 11795377)", async () => {
+/** Put a host key file in `dir` and point the plugin at it; returns the key buffer. */
+function setUpKey(dir) {
+  const key = createHash("sha256").update("kwos-test-key").digest();
+  const keyPath = join(dir, "session-files.key");
+  writeFileSync(keyPath, `${key.toString("hex")}\n`);
+  process.env.KW_SESSION_FILES_KEY_FILE = keyPath;
+  return key;
+}
+
+/** A valid SIGNED grant sidecar, as the kwclaude host writes it (review C). */
+function signGrant(file, key, over = {}) {
+  const g = {
+    v: 1, kind: "session-file-grant", workdir: SESSION_WORKDIR, collab_id: COLLAB, file_id: FILE,
+    version_id: VERSION, name: "Anhang.md", mime_type: "text/markdown", sha256: "b".repeat(64),
+    exp: Math.floor(Date.now() / 1000) + 3600, nonce: "nonce-1", ...over,
+  };
+  const canonical = JSON.stringify([
+    g.v, g.kind, g.workdir, g.collab_id, g.file_id, g.version_id, g.name, g.mime_type, g.sha256, g.exp, g.nonce,
+  ]);
+  g.sig = createHmac("sha256", key).update(canonical).digest("hex");
+  writeFileSync(`${file}.kwcollab.json`, JSON.stringify(g));
+  return g;
+}
+
+test("a marked session-file directory WITHOUT a signed grant authorizes nothing (review C)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "kwos-session-area-"));
   markSessionDir(dir);
   const full = join(dir, "bericht-abc123.md");
   writeFileSync(full, "neu");
-  let posted;
-  const mock = publishFetchMock((body) => { posted = body; });
+  const mock = installFetchMock(() => jsonResponse({ error: "must not be called" }, 500));
   try {
-    const out = await handleToolCall("collab_file_publish", { path: full });
-    assert.equal(JSON.parse(out.content[0].text).file_id, FILE);
-    assert.equal(posted.name, "bericht-abc123.md");
-    assert.equal(posted.mime_type, "text/markdown");
+    await assert.rejects(
+      () => handleToolCall("collab_file_publish", { path: full }),
+      (e) => /ausserhalb des Arbeitsverzeichnisses/.test(e.message) && e.message.includes(full),
+    );
+    assert.equal(mock.calls.length, 0);
   } finally {
     mock.restore();
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("the sidecar makes an edited channel copy the NEXT VERSION of that file without guessing ids", async () => {
+test("the signed grant makes an edited channel copy the NEXT VERSION of that file without guessing ids", async () => {
   const dir = mkdtempSync(join(tmpdir(), "kwos-session-area-"));
   markSessionDir(dir);
+  const key = setUpKey(dir);
   const full = join(dir, "Anhang-9c1cf0.md");
   writeFileSync(full, "bearbeitet");
-  writeFileSync(`${full}.kwcollab.json`, JSON.stringify({
-    v: 1, kind: "collab-copy", collab_id: COLLAB, file_id: FILE, version_id: VERSION,
-    name: "Anhang.md", mime_type: "text/markdown", sha256: "b".repeat(64),
-  }));
+  signGrant(full, key);
   let posted;
   let postUrl;
   const mock = publishFetchMock((body, url) => { posted = body; postUrl = String(url); });
@@ -394,25 +417,39 @@ test("the sidecar makes an edited channel copy the NEXT VERSION of that file wit
     assert.equal(posted.name, undefined);
   } finally {
     mock.restore();
+    delete process.env.KW_SESSION_FILES_KEY_FILE;
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("a sidecar of another file refuses a mismatching explicit file_id; metadata files never publish", async () => {
+test("adversarial: unsigned, tampered, expired or foreign-workdir sidecars are refused; metadata files never publish", async () => {
   const dir = mkdtempSync(join(tmpdir(), "kwos-session-area-"));
   markSessionDir(dir);
+  const key = setUpKey(dir);
   const full = join(dir, "Anhang-9c1cf0.md");
   writeFileSync(full, "x");
-  writeFileSync(`${full}.kwcollab.json`, JSON.stringify({
-    v: 1, kind: "collab-copy", collab_id: COLLAB, file_id: FILE, version_id: VERSION,
-    name: "Anhang.md", mime_type: "text/markdown", sha256: "b".repeat(64),
-  }));
   const mock = installFetchMock(() => jsonResponse({ error: "must not be called" }, 500));
   try {
-    await assert.rejects(
-      () => handleToolCall("collab_file_publish", { path: full, file_id: "99999999-9999-4999-8999-999999999999" }),
-      /gehoert zu Datei/,
-    );
+    // A self-written sidecar in the old shape (no signature / wrong kind).
+    writeFileSync(`${full}.kwcollab.json`, JSON.stringify({
+      v: 1, kind: "collab-copy", collab_id: COLLAB, file_id: FILE, version_id: VERSION,
+      name: "Anhang.md", mime_type: "text/markdown", sha256: "b".repeat(64),
+    }));
+    await assert.rejects(() => handleToolCall("collab_file_publish", { path: full }), /ausserhalb des Arbeitsverzeichnisses/);
+
+    // Signed correctly, then the bound file_id is tampered with.
+    const g = signGrant(full, key);
+    writeFileSync(`${full}.kwcollab.json`, JSON.stringify({ ...g, file_id: "99999999-9999-4999-8999-999999999999" }));
+    await assert.rejects(() => handleToolCall("collab_file_publish", { path: full }), /ausserhalb des Arbeitsverzeichnisses/);
+
+    // Signed for ANOTHER workdir (another session).
+    signGrant(full, key, { workdir: "/tmp/another-session" });
+    await assert.rejects(() => handleToolCall("collab_file_publish", { path: full }), /ausserhalb des Arbeitsverzeichnisses/);
+
+    // Expired grant.
+    signGrant(full, key, { exp: Math.floor(Date.now() / 1000) - 10 });
+    await assert.rejects(() => handleToolCall("collab_file_publish", { path: full }), /ausserhalb des Arbeitsverzeichnisses/);
+
     await assert.rejects(
       () => handleToolCall("collab_file_publish", { path: join(dir, SESSION_MARKER) }),
       /Metadaten-Datei/,
@@ -420,6 +457,33 @@ test("a sidecar of another file refuses a mismatching explicit file_id; metadata
     assert.equal(mock.calls.length, 0);
   } finally {
     mock.restore();
+    delete process.env.KW_SESSION_FILES_KEY_FILE;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a signed copy refuses a mismatching explicit file_id and a grant for another channel", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "kwos-session-area-"));
+  markSessionDir(dir);
+  const key = setUpKey(dir);
+  const full = join(dir, "Anhang-9c1cf0.md");
+  writeFileSync(full, "x");
+  signGrant(full, key);
+  const mock = installFetchMock((url) => {
+    if (String(url).endsWith("/v1/collabs")) return collabResponse();
+    return jsonResponse({ error: "unexpected" }, 500);
+  });
+  try {
+    await assert.rejects(
+      () => handleToolCall("collab_file_publish", { path: full, file_id: "99999999-9999-4999-8999-999999999999" }),
+      /gehoert zu Datei/,
+    );
+    // A validly signed grant whose collab_id is another channel: the resolved channel must match.
+    signGrant(full, key, { collab_id: "99999999-1111-4111-8111-111111111111" });
+    await assert.rejects(() => handleToolCall("collab_file_publish", { path: full }), /anderen Kanal/);
+  } finally {
+    mock.restore();
+    delete process.env.KW_SESSION_FILES_KEY_FILE;
     rmSync(dir, { recursive: true, force: true });
   }
 });
