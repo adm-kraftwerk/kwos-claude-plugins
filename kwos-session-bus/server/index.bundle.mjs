@@ -17976,7 +17976,7 @@ async function handleSourcesTool(name, args = {}) {
 }
 
 // server/fileTools.js
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
   chmodSync,
   mkdirSync as mkdirSync3,
@@ -18057,7 +18057,7 @@ var FILE_TOOLS = [
   },
   {
     name: "collab_file_publish",
-    description: "Stellt eine Datei in den kwcollab-Kanal (neue Datei oder neue Fassung). Der Pfad muss im Arbeitsverzeichnis dieser Sitzung liegen ODER in einer von kwclaude angelegten Sitzungsablage (Anhang im Composer, mit 'In dieser Sitzung verwenden' uebergebene Kanaldatei); Symlinks werden aufgeloest, ein Ziel ausserhalb wird abgelehnt (die Meldung nennt den aufgeloesten Pfad, Groesse und Typ). Ist die Datei eine Arbeitskopie einer Kanaldatei (Sidecar `<datei>.kwcollab.json`), wird sie OHNE file_id/base_version_id als NEUE FASSUNG derselben Datei veroeffentlicht; fuer eine neue Fassung einer bekannten Datei file_id UND base_version_id (die aktuelle head_version_id) nennen -- der file_id der Kopie bleibt derselbe. Erlaubt sind die Typen des Kanals (PDF, Office, Bilder, Text/Markdown/CSV/JSON, Diffs/Logs, ZIP) bis 25 MiB; der Typ folgt der Endung. Sieht eine Textdatei wie ein Zugangsschluessel aus, bricht das Werkzeug ab -- dann nur mit `confirm_secret: true` wiederholen, wenn der Mensch die Veroeffentlichung ausdruecklich freigegeben hat. Antwort: ids, name, version_no, sha256, size -- kein Inhalt. Erst als veroeffentlicht melden, wenn dieses Ergebnis bestaetigt ist. Nie auf Verdacht veroeffentlichen.",
+    description: "Stellt eine Datei in den kwcollab-Kanal (neue Datei oder neue Fassung). Der Pfad muss im Arbeitsverzeichnis dieser Sitzung liegen ODER eine vom kwclaude-Host mit signierter Freigabe uebergebene Arbeitskopie einer Kanaldatei sein (mit 'In dieser Sitzung verwenden' geholt; Sidecar `<datei>.kwcollab.json`). Ein selbst angelegter Marker oder Sidecar ohne Host-Signatur autorisiert nichts; Symlinks werden aufgeloest, ein Ziel ausserhalb wird abgelehnt (die Meldung nennt den aufgeloesten Pfad, Groesse und Typ). Bei einer solchen Arbeitskopie wird die Datei OHNE file_id/base_version_id als NEUE FASSUNG derselben Datei veroeffentlicht; fuer eine neue Fassung einer bekannten Datei file_id UND base_version_id (die aktuelle head_version_id) nennen -- der file_id der Kopie bleibt derselbe. Ein Arbeitsauftrag zur Bearbeitung dieser gemeinsamen Datei im gemeinsamen Kontext autorisiert die Veroeffentlichung des fertigen Ergebnisses als diese neue Fassung (einmal). Erlaubt sind die Typen des Kanals (PDF, Office, Bilder, Text/Markdown/CSV/JSON, Diffs/Logs, ZIP) bis 25 MiB; der Typ folgt der Endung. Sieht eine Textdatei wie ein Zugangsschluessel aus, bricht das Werkzeug ab -- dann nur mit `confirm_secret: true` wiederholen, wenn der Mensch die Veroeffentlichung ausdruecklich freigegeben hat. Antwort: ids, name, version_no, sha256, size -- kein Inhalt. Erst als veroeffentlicht melden, wenn dieses Ergebnis bestaetigt ist. Nie auf Verdacht veroeffentlichen.",
     inputSchema: {
       type: "object",
       properties: {
@@ -18108,29 +18108,50 @@ function assertInside(realFile, realRoot) {
   }
 }
 var SESSION_FILES_MARKER = ".kwclaude-session-files.json";
-var SESSION_FILES_MARKER_KIND = "kwclaude-session-files";
 var COLLAB_COPY_SIDECAR_SUFFIX = ".kwcollab.json";
-function sessionFilesDirOf(realFile) {
-  const dir = dirName(realFile);
-  try {
-    const parsed = JSON.parse(readFileSync4(joinPath(dir, SESSION_FILES_MARKER), "utf8"));
-    return parsed?.v === 1 && parsed?.kind === SESSION_FILES_MARKER_KIND ? dir : null;
-  } catch {
-    return null;
-  }
+function sessionFilesKeyPath() {
+  const named = String(process.env.KW_SESSION_FILES_KEY_FILE ?? "").trim();
+  if (named !== "") return named;
+  const base = platform3() === "win32" ? process.env.LOCALAPPDATA || joinPath(process.env.USERPROFILE || homedir2(), ".config") : joinPath(process.env.HOME || homedir2(), ".config");
+  return joinPath(base, "kraftwerk", "session-files.key");
 }
-function readCollabCopySidecar(realFile) {
+function readCollabCopySidecar(realFile, sessionWorkdir) {
   let parsed;
   try {
     parsed = JSON.parse(readFileSync4(`${realFile}${COLLAB_COPY_SIDECAR_SUFFIX}`, "utf8"));
   } catch {
     return null;
   }
-  if (parsed?.v !== 1 || parsed?.kind !== "collab-copy") return null;
-  for (const key of ["collab_id", "file_id", "version_id", "name", "mime_type", "sha256"]) {
-    if (typeof parsed[key] !== "string" || parsed[key].trim() === "") return null;
+  if (parsed?.v !== 1 || parsed?.kind !== "session-file-grant") return null;
+  for (const key2 of ["workdir", "collab_id", "file_id", "version_id", "name", "mime_type", "sha256", "nonce", "sig"]) {
+    if (typeof parsed[key2] !== "string" || parsed[key2].trim() === "") return null;
   }
-  return parsed;
+  if (!Number.isFinite(parsed.exp) || parsed.exp <= Math.floor(Date.now() / 1e3)) return null;
+  if (parsed.workdir !== sessionWorkdir) return null;
+  let key;
+  try {
+    const hex = readFileSync4(sessionFilesKeyPath(), "utf8").trim();
+    if (!/^[0-9a-f]{64}$/i.test(hex)) return null;
+    key = Buffer.from(hex, "hex");
+  } catch {
+    return null;
+  }
+  const canonical = JSON.stringify([
+    parsed.v,
+    parsed.kind,
+    parsed.workdir,
+    parsed.collab_id,
+    parsed.file_id,
+    parsed.version_id,
+    parsed.name,
+    parsed.mime_type,
+    parsed.sha256,
+    parsed.exp,
+    parsed.nonce
+  ]);
+  const expected = createHmac("sha256", key).update(canonical).digest();
+  const given = Buffer.from(String(parsed.sig), "hex");
+  return given.length === expected.length && timingSafeEqual(given, expected) ? parsed : null;
 }
 function isSessionAreaMetadata(realFile) {
   const name = baseName(realFile);
@@ -18321,13 +18342,13 @@ async function publishFile({
     const rel = relativePath(root, real);
     return !(rel === "" || rel === ".." || rel.startsWith(`..${pathSep}`) || isAbsolutePath(rel));
   })();
-  const managedDir = inWorktree ? null : sessionFilesDirOf(real);
   if (isSessionAreaMetadata(real)) {
     throw new Error("Die Metadaten-Datei der Sitzungsablage wird nicht veroeffentlicht.");
   }
   const stat = statSync2(real);
   if (!stat.isFile()) throw new Error(`Kein regulaere Datei: ${given}`);
-  if (!inWorktree && managedDir === null) {
+  const sidecar = inWorktree ? null : readCollabCopySidecar(real, root);
+  if (!inWorktree && sidecar === null) {
     const ext = extName(real).toLowerCase();
     try {
       assertInside(real, root);
@@ -18340,7 +18361,6 @@ async function publishFile({
   if (stat.size > MAX_FILE_BYTES) {
     throw new Error(`Die Datei ist ${stat.size} Byte gross -- erlaubt sind hoechstens ${MAX_FILE_BYTES} (25 MiB).`);
   }
-  const sidecar = managedDir === null ? null : readCollabCopySidecar(real);
   const displayName = assertName(name ?? (sidecar?.name ?? baseName(real)));
   const mime = mimeForName(displayName, mimeType);
   const bytes = readFileSync4(real);
@@ -18366,6 +18386,11 @@ async function publishFile({
     throw new Error("base_version_id gehoert zu einer bestehenden Datei -- ohne file_id ist es keine neue Fassung.");
   }
   const c = await resolveCollab(collabId);
+  if (sidecar !== null && sidecar.collab_id !== c.collab_id) {
+    throw new Error(
+      "Diese Arbeitskopie gehoert zu einem anderen Kanal (" + sidecar.collab_id + "). Eine Freigabe gilt nur fuer den Kanal, fuer den der Host sie ausgestellt hat."
+    );
+  }
   const sha = createHash("sha256").update(bytes).digest("hex");
   const base = `/v1/collabs/${encodeURIComponent(c.collab_id)}/files`;
   const meta2 = fid === "" ? {
